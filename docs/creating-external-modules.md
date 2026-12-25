@@ -29,7 +29,7 @@ const EXTERNAL_MOD_FILES = import.meta.glob('../../external_modules/*/index.ts',
 
 ## 2. 最小模组目录结构
 
-建议参考现有示例 [`external_modules/ext01-meme-npc-names/`](../external_modules/ext01-meme-npc-names/)：
+建议目录结构如下（例如独立的扩展呼号包模组 [`bbvr_more_npc_name`](https://github.com/heiyaushi/bbvr_more_npc_name)）：
 
 ```text
 external_modules/
@@ -147,7 +147,7 @@ const mod: GameModule = {
 export default mod;
 ```
 
-> 若需要与 `Ext1` 相同的 `*必出呼号` JSON 语法，可直接参考 [`external_modules/ext01-meme-npc-names/index.ts`](../external_modules/ext01-meme-npc-names/index.ts)。
+> 若需要支持 `*必出呼号` 语法，可在加载 `callsigns.json` 时自行解析首字符为 `*` 的条目，将去掉 `*` 后的名称同时加入 `callsigns` 与 `guaranteedCallsigns`（参见独立外部模组 [`bbvr_more_npc_name`](https://github.com/heiyaushi/bbvr_more_npc_name)）。
 
 ### 示例 C：新增自定义地图模组
 

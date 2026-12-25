@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import defaultNpcNamesJson from '../default_modules/13-npc-names-default/callsigns.json';
-import memeNpcNamesJson from '../external_modules/ext01-meme-npc-names/callsigns.json';
 import {
   getCallsignPool,
   pickUniqueCallsigns,
@@ -8,7 +7,7 @@ import {
   setGuaranteedCallsignPool,
   syncCallsignPoolFromMods,
 } from '../src/core/names';
-import { parseExtCallsigns } from '../external_modules/ext01-meme-npc-names';
+import type { GameModule } from '../src/mods/types';
 import { getTerrainHeight } from '../src/core/math';
 import { SIM_DT } from '../src/core/constants';
 import {
@@ -62,15 +61,38 @@ import {
   getWikiUiStrings,
 } from '../default_modules/15-game-wiki/wikiContent';
 
-describe('Modular Architecture (20 Default Modules + Ext1 External Module)', () => {
+const TEST_EXT_NAMES_ID = 'ext.test-npc-names';
+const TEST_EXT_CALLSIGNS = ['Viper', 'Phoenix', 'Falcon', 'Mirage'];
+const TEST_EXT_GUARANTEED = ['Viper'];
+const TEST_EXT_NAMES_MOD: GameModule = {
+  manifest: {
+    id: TEST_EXT_NAMES_ID,
+    number: 'ExtTest',
+    name: { zh: '测试扩展呼号包', en: 'Test External Callsign Pack' },
+    description: { zh: '单元测试用外部呼号包', en: 'External callsign pack fixture for tests' },
+    version: '1.0.0',
+    category: 'names',
+    order: 101,
+    defaultEnabled: false,
+    supportsNpcNameMode: true,
+    defaultNpcNameMode: 'coexist',
+  },
+  npcNames: {
+    callsigns: TEST_EXT_CALLSIGNS,
+    guaranteedCallsigns: TEST_EXT_GUARANTEED,
+    defaultMode: 'coexist',
+  },
+};
+
+describe('Modular Architecture (20 Default Modules + External Module Protocol)', () => {
   afterEach(() => {
+    modRegistry.unregisterRuntimeMod(TEST_EXT_NAMES_ID);
     modRegistry.resetToDefaults(false);
     syncCallsignPoolFromMods();
   });
 
-  it('auto-discovers all 20 default modules and Ext1 through the unified loader', () => {
+  it('auto-discovers all 20 default modules and supports registering external modules', () => {
     const defaults = modRegistry.getModsBySource('default');
-    const externals = modRegistry.getModsBySource('external');
 
     expect(defaults.length).toBe(20);
     expect(defaults.map((m) => m.module.manifest.number)).toEqual([
@@ -96,11 +118,11 @@ describe('Modular Architecture (20 Default Modules + Ext1 External Module)', () 
       '20',
     ]);
 
-    expect(externals.some((m) => m.id === 'ext.meme-npc-names')).toBe(true);
-    const ext1 = modRegistry.getModById('ext.meme-npc-names')!;
-    expect(ext1.source).toBe('external');
-    expect(ext1.canDisable).toBe(true);
-    expect(ext1.module.manifest.number).toBe('Ext1');
+    expect(modRegistry.registerRuntimeMod(TEST_EXT_NAMES_MOD, 'external', 'test-ext-npc-names')).toBe(true);
+    const ext = modRegistry.getModById(TEST_EXT_NAMES_ID)!;
+    expect(ext.source).toBe('external');
+    expect(ext.canDisable).toBe(true);
+    expect(ext.module.manifest.number).toBe('ExtTest');
   });
 
   it('prevents disabling default_modules while allowing external_modules to be toggled freely', () => {
@@ -112,17 +134,17 @@ describe('Modular Architecture (20 Default Modules + Ext1 External Module)', () 
       expect(modRegistry.isModEnabled(mod.id)).toBe(true);
     }
 
-    // External mod Ext1 starts disabled by default and can be enabled/disabled freely
-    expect(modRegistry.isModEnabled('ext.meme-npc-names')).toBe(false);
-    expect(modRegistry.setModEnabled('ext.meme-npc-names', true, false)).toBe(true);
-    expect(modRegistry.isModEnabled('ext.meme-npc-names')).toBe(true);
-    expect(modRegistry.setModEnabled('ext.meme-npc-names', false, false)).toBe(true);
-    expect(modRegistry.isModEnabled('ext.meme-npc-names')).toBe(false);
+    // External mod starts disabled by default and can be enabled/disabled freely
+    modRegistry.registerRuntimeMod(TEST_EXT_NAMES_MOD, 'external', 'test-ext-npc-names');
+    expect(modRegistry.isModEnabled(TEST_EXT_NAMES_ID)).toBe(false);
+    expect(modRegistry.setModEnabled(TEST_EXT_NAMES_ID, true, false)).toBe(true);
+    expect(modRegistry.isModEnabled(TEST_EXT_NAMES_ID)).toBe(true);
+    expect(modRegistry.setModEnabled(TEST_EXT_NAMES_ID, false, false)).toBe(true);
+    expect(modRegistry.isModEnabled(TEST_EXT_NAMES_ID)).toBe(false);
   });
 
   it('Mod 13 contains exactly 64 unique non-meme names (2-char CJK or single-word EN/DE/FR given names)', () => {
     const names = defaultNpcNamesJson.callsigns;
-    const memeSet = new Set(memeNpcNamesJson.callsigns);
 
     expect(names.length).toBe(64);
     expect(new Set(names).size).toBe(64);
@@ -131,36 +153,36 @@ describe('Modular Architecture (20 Default Modules + Ext1 External Module)', () 
     const singleLatinWord = /^[A-Za-z]+$/;
 
     for (const name of names) {
-      expect(memeSet.has(name)).toBe(false);
       expect(twoCharCjk.test(name) || singleLatinWord.test(name)).toBe(true);
     }
   });
 
-  it('Ext1 supports both Coexist (merge with Mod 13) and Override (replace Mod 13) modes and persists cleanly', () => {
+  it('External NPC name packs support both Coexist (merge with Mod 13) and Override (replace Mod 13) modes and persist cleanly', () => {
     const cleanCount = defaultNpcNamesJson.callsigns.length;
-    const parsedMeme = parseExtCallsigns(memeNpcNamesJson.callsigns).callsigns;
-    const memeCount = parsedMeme.length;
+    const extCount = TEST_EXT_CALLSIGNS.length;
 
-    // Default: Ext1 disabled -> only Mod 13 (64 clean names)
+    modRegistry.registerRuntimeMod(TEST_EXT_NAMES_MOD, 'external', 'test-ext-npc-names');
+
+    // Default: external mod disabled -> only Mod 13 (64 clean names)
     expect(getActiveNpcCallsigns().length).toBe(cleanCount);
     expect(getCallsignPool().length).toBe(cleanCount);
     expect(getActiveNpcCallsigns()).toContain(defaultNpcNamesJson.callsigns[0]);
-    expect(getActiveNpcCallsigns()).not.toContain(parsedMeme[0]);
+    expect(getActiveNpcCallsigns()).not.toContain(TEST_EXT_CALLSIGNS[0]);
 
-    // Enable Ext1 in Coexist mode -> merged pool (64 + memeCount)
-    modRegistry.setModEnabled('ext.meme-npc-names', true, false);
-    modRegistry.setNpcNamesMode('ext.meme-npc-names', 'coexist', false);
-    expect(getActiveNpcCallsigns().length).toBe(cleanCount + memeCount);
-    expect(getCallsignPool().length).toBe(cleanCount + memeCount);
+    // Enable external mod in Coexist mode -> merged pool (64 + extCount)
+    modRegistry.setModEnabled(TEST_EXT_NAMES_ID, true, false);
+    modRegistry.setNpcNamesMode(TEST_EXT_NAMES_ID, 'coexist', false);
+    expect(getActiveNpcCallsigns().length).toBe(cleanCount + extCount);
+    expect(getCallsignPool().length).toBe(cleanCount + extCount);
     expect(getActiveNpcCallsigns()).toContain(defaultNpcNamesJson.callsigns[0]);
-    expect(getActiveNpcCallsigns()).toContain(parsedMeme[0]);
+    expect(getActiveNpcCallsigns()).toContain(TEST_EXT_CALLSIGNS[0]);
 
-    // Switch Ext1 to Override mode -> only Ext1's meme names
-    modRegistry.setNpcNamesMode('ext.meme-npc-names', 'override', false);
-    expect(getActiveNpcCallsigns().length).toBe(memeCount);
-    expect(getCallsignPool().length).toBe(memeCount);
+    // Switch external mod to Override mode -> only external names
+    modRegistry.setNpcNamesMode(TEST_EXT_NAMES_ID, 'override', false);
+    expect(getActiveNpcCallsigns().length).toBe(extCount);
+    expect(getCallsignPool().length).toBe(extCount);
     expect(getActiveNpcCallsigns()).not.toContain(defaultNpcNamesJson.callsigns[0]);
-    expect(getActiveNpcCallsigns()).toContain(parsedMeme[0]);
+    expect(getActiveNpcCallsigns()).toContain(TEST_EXT_CALLSIGNS[0]);
 
     // Persistence round-trip
     const mem = new Map<string, string>();
@@ -172,30 +194,15 @@ describe('Modular Architecture (20 Default Modules + Ext1 External Module)', () 
     };
     modRegistry.savePersistedState(fakeStorage);
     modRegistry.resetToDefaults(false);
-    expect(modRegistry.isModEnabled('ext.meme-npc-names')).toBe(false);
+    expect(modRegistry.isModEnabled(TEST_EXT_NAMES_ID)).toBe(false);
 
     modRegistry.loadPersistedState(fakeStorage);
-    expect(modRegistry.isModEnabled('ext.meme-npc-names')).toBe(true);
-    expect(modRegistry.getNpcNamesMode('ext.meme-npc-names')).toBe('override');
-    expect(getActiveNpcCallsigns().length).toBe(memeCount);
+    expect(modRegistry.isModEnabled(TEST_EXT_NAMES_ID)).toBe(true);
+    expect(modRegistry.getNpcNamesMode(TEST_EXT_NAMES_ID)).toBe('override');
+    expect(getActiveNpcCallsigns().length).toBe(extCount);
   });
 
-  it('Ext1 guarantees leading-asterisk (*) callsigns always appear with the leading * stripped', () => {
-    const parsed = parseExtCallsigns([
-      '*Maverick',
-      ' *Iceman ',
-      '*',
-      '*   ',
-      'Goose',
-      'Maverick',
-      'VIPER',
-      '*VIPER',
-      '**DoubleStar',
-    ]);
-
-    expect(parsed.callsigns).toEqual(['Maverick', 'Iceman', 'Goose', 'VIPER', '*DoubleStar']);
-    expect(parsed.guaranteedCallsigns).toEqual(['Maverick', 'Iceman', 'VIPER', '*DoubleStar']);
-
+  it('guarantees configured required callsigns always appear in sampled rosters', () => {
     // Verify pickUniqueCallsigns always includes guaranteed names without leading *
     setCallsignPool(['Maverick', 'Iceman', 'Goose', 'Alpha', 'Bravo', 'Charlie', 'Delta']);
     setGuaranteedCallsignPool(['Maverick', 'Iceman']);

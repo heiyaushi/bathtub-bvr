@@ -29,7 +29,7 @@ Key loading rules:
 
 ## 2. Minimal Module Directory Structure
 
-Use the existing example [`external_modules/ext01-meme-npc-names/`](../../external_modules/ext01-meme-npc-names/) as a reference:
+Recommended directory layout (for example, the standalone callsign pack module [`bbvr_more_npc_name`](https://github.com/heiyaushi/bbvr_more_npc_name)):
 
 ```text
 external_modules/
@@ -147,7 +147,7 @@ const mod: GameModule = {
 export default mod;
 ```
 
-> If you want the same `*guaranteed` JSON syntax used by `Ext1`, see [`external_modules/ext01-meme-npc-names/index.ts`](../../external_modules/ext01-meme-npc-names/index.ts).
+> To support `*guaranteed` callsign syntax, strip the leading `*` when loading `callsigns.json` and add the display name to both `callsigns` and `guaranteedCallsigns` (as done in the standalone [`bbvr_more_npc_name`](https://github.com/heiyaushi/bbvr_more_npc_name) external module).
 
 ### Example C: Custom Battlefield Map
 
