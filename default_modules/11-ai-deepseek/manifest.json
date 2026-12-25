@@ -1,0 +1,16 @@
+{
+  "id": "default.ai-deepseek",
+  "number": "11",
+  "name": {
+    "zh": "11 · DeepSeek 双策略 (DS41F1214 & v3)",
+    "en": "11 · DeepSeek Dual Strategies (DS41F1214 & v3)"
+  },
+  "description": {
+    "zh": "包含 DS41F1214（高能猎杀 Apex）与 DS41F1214 v3（末制导门控 MT-DNO 旧版对照）两大策略及 DeepSeek 鲸鱼机背徽标。",
+    "en": "Includes both DS41F1214 (High-Energy Apex) and DS41F1214 v3 (Legacy Terminal-Gated MT-DNO) strategies plus the DeepSeek whale emblem."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "ai",
+  "order": 11
+}

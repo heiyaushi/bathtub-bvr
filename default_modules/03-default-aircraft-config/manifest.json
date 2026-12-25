@@ -1,0 +1,16 @@
+{
+  "id": "default.aircraft-config",
+  "number": "03",
+  "name": {
+    "zh": "03 · 默认战机（+AESA雷达）数值与设定",
+    "en": "03 · Default Fighter (+ AESA Radar) Config"
+  },
+  "description": {
+    "zh": "双发 4.5/5 代隐身战机气动推重比、11.5G 结构过载、挂载/对抗容量、发动机热损、返航整备与 150°×150° AESA TWS 雷达参数。",
+    "en": "Twin-engine stealth fighter aerodynamics, 11.5G structural limit, weapon/CM capacities, engine thermal wear, RTB timings, and 150°×150° AESA TWS radar."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "aircraft",
+  "order": 3
+}

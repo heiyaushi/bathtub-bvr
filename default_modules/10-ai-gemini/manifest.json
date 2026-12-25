@@ -1,0 +1,16 @@
+{
+  "id": "default.ai-gemini",
+  "number": "10",
+  "name": {
+    "zh": "10 · Gemini-Neon AI 策略",
+    "en": "10 · Gemini-Neon AI Strategy"
+  },
+  "description": {
+    "zh": "Gemini-Neon 全域能量与 3D 多普勒最优控制策略（双通道低阻 G 限、3D 门控多威胁零陷、3.0s 数据链 F-Pole）及 Gemini 机背徽标。",
+    "en": "Gemini-Neon global energy & 3D Doppler optimal control AI (dual-axis G-limit, 3D gated multi-threat notch, 3.0s F-Pole) and Gemini emblem."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "ai",
+  "order": 10
+}

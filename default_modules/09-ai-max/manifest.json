@@ -1,0 +1,16 @@
+{
+  "id": "default.ai-max",
+  "number": "09",
+  "name": {
+    "zh": "09 · MAX AI 策略",
+    "en": "09 · MAX AI Strategy"
+  },
+  "description": {
+    "zh": "终极融合旗舰 AI（4.2 km 中空仰视零陷、隐蔽数据链中继反制、红外-1M IRCCM 格斗与 ±22° 主动弹快反拦截）及 MAX 机背徽标。",
+    "en": "Flagship MAX fusion AI (4.2 km look-up Doppler envelope, silent DL notch counter, IRS-1M IRCCM mastery, ±22° snap intercept) and MAX dorsal emblem."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "ai",
+  "order": 9
+}

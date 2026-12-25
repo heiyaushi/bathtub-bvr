@@ -1,0 +1,16 @@
+{
+  "id": "default.npc-names",
+  "number": "13",
+  "name": {
+    "zh": "13 · 默认 NPC ID 呼号包 (64 名)",
+    "en": "13 · Default NPC Callsign Pack (64 Names)"
+  },
+  "description": {
+    "zh": "64 个全新无玩梗飞行员名录（不含姓氏的 2 字中文/汉字日文名与单词英/德/法语名），满足 32v32 满编不重名。",
+    "en": "64 clean non-meme given names (2-character Chinese/Kanji Japanese given names and single-word English/German/French given names)."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "names",
+  "order": 13
+}

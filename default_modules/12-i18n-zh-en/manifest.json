@@ -1,0 +1,16 @@
+{
+  "id": "default.i18n-zh-en",
+  "number": "12",
+  "name": {
+    "zh": "12 · 中英双语语言包",
+    "en": "12 · Chinese & English Language Pack"
+  },
+  "description": {
+    "zh": "内置简体中文（zh）与英文（en）界面、HUD、记分板、AI 档案与模组管理器本地化词典。",
+    "en": "Built-in Simplified Chinese (zh) and English (en) localization dictionaries for UI, HUD, scoreboard, AI guide, and Mod Manager."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "i18n",
+  "order": 12
+}

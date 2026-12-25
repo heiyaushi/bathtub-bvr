@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# External modules (keep directory tracked as empty via .gitkeep)
+external_modules/*
+!external_modules/.gitkeep
+
+# Local env & overrides
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs & test artifacts
+logs/
+*.log
+npm-debug.log*
+coverage/
+.vite/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo

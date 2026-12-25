@@ -1,0 +1,16 @@
+{
+  "id": "default.game-wiki",
+  "number": "15",
+  "name": {
+    "zh": "15 · 游戏百科与机制说明（Wiki）",
+    "en": "15 · Game Wiki & Mechanics Guide"
+  },
+  "description": {
+    "zh": "将开始菜单的「AI 策略说明」按钮替换为打开游戏百科页面（Wiki），包含操作、地图地形、气动大气、武器导引、雷达/RWR/对抗、损伤返航、计分观战、10 大 AI 档案与模组系统的完整实时数值说明。",
+    "en": "Replaces the Start Menu Strategy Guide button with an interactive Game Wiki covering controls, map & terrain, flight physics, weapons & guidance, radar/RWR/countermeasures, damage & RTB, scoring, all 10 AI profiles, and the mod system using live active-mod values."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "wiki",
+  "order": 15
+}

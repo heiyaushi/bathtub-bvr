@@ -1,0 +1,16 @@
+{
+  "id": "default.aircraft-model",
+  "number": "05",
+  "name": {
+    "zh": "05 · 默认战机模型（不含 LOD）",
+    "en": "05 · Default Fighter Model (Excl. LOD)"
+  },
+  "description": {
+    "zh": "“绝望钻石”多面体隐身战机机身几何、棱线、双发马赫环加力尾焰着色器与机背徽标/机号挂点（远距四面体 LOD 仍由核心渲染器管理）。",
+    "en": "Faceted 'Hopeless Diamond' stealth fighter body geometry, edge wireframe, twin Mach-diamond afterburner shader plumes, and decal mounts (LOD stays in core renderer)."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "model",
+  "order": 5
+}

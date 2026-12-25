@@ -1,0 +1,16 @@
+{
+  "id": "default.missile-model",
+  "number": "04",
+  "name": {
+    "zh": "04 · 默认导弹模型",
+    "en": "04 · Default Missile Model"
+  },
+  "description": {
+    "zh": "GPU 实例化导弹箭体与火箭发动机炽热尾焰 3D 模型、阵营配色及缩放配置。",
+    "en": "GPU-instanced missile dart body and rocket motor flare 3D geometries, materials, team colors, and scaling."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "model",
+  "order": 4
+}

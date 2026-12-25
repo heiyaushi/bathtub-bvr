@@ -1,0 +1,16 @@
+{
+  "id": "default.battle-replay",
+  "number": "16",
+  "name": {
+    "zh": "16 · 战斗录制与回放",
+    "en": "16 · Battle Recording & Replay"
+  },
+  "description": {
+    "zh": "默认战斗录制与回放模块：主界面支持勾选自动录制战斗并保存为紧凑二进制压缩文件（.mrrep），左侧提供历史记录入口以查看开始时间与战局结果（胜负/平局/未完重开/未完退出）、重播、导出、导入与删除。录制采用 5 Hz 采样叠加关键事件（出生重生、战机受损、导弹发射、导弹爆炸、机场停稳）即时记录，结算画面出现后才停止；回放参考观战模式，在对局信息上方提供带阵亡队伍色标的交互进度条，播放至结尾自动暂停且不弹结算画面。",
+    "en": "Default battle recording & replay module: toggle auto-recording from the main menu to save compact compressed binary (.mrrep) replay files, with a History button to its left listing start time and outcome (win/draw/restarted/exited) plus replay, export, import, and delete controls. Records at 5 Hz plus immediate key events (spawn/respawn, aircraft damage, missile launch, missile explosion, airfield stop) until the post-match summary appears; playback mirrors Spectator Mode with an interactive top timeline showing team-colored death markers and auto-pauses at the end without a summary screen."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "replay",
+  "order": 16
+}

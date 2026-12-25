@@ -1,0 +1,17 @@
+{
+  "id": "default.map-desert-oasis",
+  "number": "18",
+  "name": {
+    "zh": "沙漠绿洲",
+    "en": "Desert Oasis"
+  },
+  "description": {
+    "zh": "广袤金色沙丘与中央碧蓝小湖绿洲，所有机场带随机左右偏移与跑道朝向旋转。",
+    "en": "Expansive golden sand dunes centered around a turquoise oasis lake with lush palms, plus randomly offset and rotated airfields."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "map",
+  "order": 18,
+  "defaultEnabled": true
+}

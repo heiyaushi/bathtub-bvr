@@ -1,0 +1,16 @@
+{
+  "id": "default.sam-missile-config",
+  "number": "06",
+  "name": {
+    "zh": "06 · SAM 防空导弹数值与设定",
+    "en": "06 · SAM Interceptor Missile Config"
+  },
+  "description": {
+    "zh": "机场防空导弹初速、42 kN 推力、4.2 秒燃烧时间、55G 高过载、比例导引系数、近炸半径与自毁寿命参数。",
+    "en": "Airfield SAM interceptor initial speed, 42 kN thrust, 4.2s burn time, 55G limit, PN gain, proximity radius, and lifetime."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "sam",
+  "order": 6
+}

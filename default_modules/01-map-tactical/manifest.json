@@ -1,0 +1,16 @@
+{
+  "id": "default.map-tactical",
+  "number": "01",
+  "name": {
+    "zh": "01 · 默认地图与预烘焙战术地图",
+    "en": "01 · Default Map & Pre-Baked Tactical Map"
+  },
+  "description": {
+    "zh": "190×190 km 战场地形高度场、河谷与高山地貌、木框沙盘边界、4 座机场（2 前线 + 2 主机场）3D 场景与预烘焙战术地图缓存。",
+    "en": "190×190 km terrain heightfield, alpine ridges & central river, wooden sandbox borders, 4 airfields 3D scene, and pre-baked tactical map texture."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "map",
+  "order": 1
+}

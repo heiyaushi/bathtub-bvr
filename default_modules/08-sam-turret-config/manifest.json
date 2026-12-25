@@ -1,0 +1,16 @@
+{
+  "id": "default.sam-turret-config",
+  "number": "08",
+  "name": {
+    "zh": "08 · SAM 发射塔（+雷达）数值与设定",
+    "en": "08 · SAM Turret (+ 360° Radar) Config"
+  },
+  "description": {
+    "zh": "每座主机场 3 座防空阵地部署、12 km 360° 制导雷达、8 km 开火射界、4 发备弹、2.5 秒间隔与 20 秒整备装填参数。",
+    "en": "3 SAM turrets per main airfield, 12 km 360° datalink radar, 8 km fire radius, 4-round magazine, 2.5s cooldown, and 20s reload."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "sam",
+  "order": 8
+}

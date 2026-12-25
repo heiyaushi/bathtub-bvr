@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <title>澡盆空战模拟器 — 顶级超视距 Fox-3 空战模拟</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="gl-canvas"></canvas>
+      <canvas id="hud-canvas"></canvas>
+
+      <!-- Top-Center Alive Counter & Match Timer -->
+      <div id="top-bar">
+        <div class="team-pill blue">
+          <span id="blue-team-label" class="team-label" data-i18n="common.blue">蓝方</span>
+          <span id="blue-alive" class="team-count">16</span>
+        </div>
+        <div class="match-center">
+          <div id="match-timer">00:00</div>
+          <div id="match-phase" data-i18n="hud.phaseClosing">超视距接敌 (68→50 KM)</div>
+        </div>
+        <div class="team-pill red">
+          <span id="red-alive" class="team-count">16</span>
+          <span id="red-team-label" class="team-label" data-i18n="common.red">红方</span>
+        </div>
+      </div>
+
+      <!-- Top-Left Missiles & Flight Telemetry -->
+      <div id="top-left-panel">
+        <div class="panel-header">
+          <span id="player-callsign">BLUE-01</span>
+          <span id="player-tail">#01</span>
+        </div>
+        <div id="weapon-row-arm1d" class="weapon-row active-weapon">
+          <span class="weapon-name" data-i18n="weapons.arm1d">主动-1D</span>
+          <span id="missile-count" class="weapon-count">10 / 10</span>
+        </div>
+        <div id="missile-pips" class="missile-pips"></div>
+        <div id="weapon-row-irs1m" class="weapon-row irs1m-row hidden">
+          <span class="weapon-name"><span data-i18n="weapons.irs1m">红外-1M</span> <span class="weapon-key-hint">[F]</span></span>
+          <span id="irs1m-count" class="weapon-count">2 / 2</span>
+        </div>
+        <div id="irs1m-pips" class="missile-pips hidden"></div>
+        <div class="telemetry-grid">
+          <div class="tel-item"><span class="tel-k" data-i18n="hud.mach">马赫</span><span id="tel-mach" class="tel-v">1.80</span></div>
+          <div class="tel-item"><span class="tel-k" data-i18n="hud.ias">表速</span><span id="tel-ias" class="tel-v">790</span></div>
+          <div class="tel-item"><span class="tel-k" data-i18n="hud.alt">高度</span><span id="tel-alt" class="tel-v">6600m</span></div>
+          <div class="tel-item"><span class="tel-k" data-i18n="hud.g">过载</span><span id="tel-g" class="tel-v">1.0</span></div>
+          <div class="tel-item"><span class="tel-k" data-i18n="hud.hdg">航向</span><span id="tel-hdg" class="tel-v">000°</span></div>
+          <div class="tel-item"><span class="tel-k" data-i18n="hud.thr">油门</span><span id="tel-thr" class="tel-v">加力</span></div>
+        </div>
+        <div class="module-bars">
+          <div class="mod-row">
+            <span class="mod-label" data-i18n="hud.airframe">机身</span>
+            <div class="mod-track"><div id="hp-airframe" class="mod-fill"></div></div>
+            <span id="hp-airframe-txt" class="mod-pct">100%</span>
+          </div>
+          <div class="mod-row">
+            <span class="mod-label" data-i18n="hud.engine">引擎</span>
+            <div class="mod-track"><div id="hp-engine" class="mod-fill"></div></div>
+            <span id="hp-engine-txt" class="mod-pct">100%</span>
+          </div>
+        </div>
+        <div class="chaff-row">
+          <span data-i18n="hud.autoChaff">箔条 / 热诱</span>
+          <span id="chaff-count">120 / 120</span>
+          <span id="chaff-badge" class="badge standby" data-i18n="hud.chaffAuto">自动</span>
+        </div>
+      </div>
+
+      <!-- Top-Right Killfeed & Perf Monitor -->
+      <div id="top-right-panel">
+        <div id="perf-readout">60 FPS | 0.5 ms</div>
+        <div id="killfeed"></div>
+      </div>
+
+      <!-- Center Notifications / Hold Progress / Spectator Banner -->
+      <div id="center-alerts">
+        <div id="kill-banner" class="hidden">
+          <div id="kill-banner-title">击毁敌机 · TARGET DESTROYED</div>
+          <div id="kill-banner-sub"></div>
+        </div>
+        <div id="warning-banner" class="hidden"></div>
+        <div id="hold-progress-box" class="hidden">
+          <div id="hold-progress-label">HOLD [J] RTB</div>
+          <div class="hold-track"><div id="hold-progress-fill"></div></div>
+        </div>
+        <div id="rtb-status-box" class="hidden"></div>
+        <div id="spectator-banner" class="hidden">
+          <div id="spectator-title">SPECTATING</div>
+          <div id="spectator-sub">[Q/E] 切换队友 · [长按 SPACE] 接管该机体</div>
+        </div>
+      </div>
+
+      <!-- Center Screen Match Victory Banner (shown for 5s before scoreboard) -->
+      <div id="victory-banner" class="hidden">
+        <div id="victory-banner-title"></div>
+        <div id="victory-banner-sub"></div>
+      </div>
+
+      <!-- Bottom-Left Circular RWR -->
+      <div id="rwr-container">
+        <canvas id="rwr-canvas" width="200" height="200"></canvas>
+        <div class="scope-caption">RWR · AN/ALR-94</div>
+      </div>
+
+      <!-- Toggleable Tactical Map ([M]) -->
+      <div id="map-overlay" class="hidden">
+        <div class="map-card">
+          <canvas id="map-canvas" width="960" height="960"></canvas>
+          <div class="map-side">
+            <div class="map-header">
+              <span id="map-title">战术地图 · [M] 关闭</span>
+              <span class="map-size">190 × 190 KM</span>
+            </div>
+            <div id="map-legend" class="map-legend"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-Right Frameless Enlarged AESA TWS Radar (B-Scope Square / PPI Fan toggle via [B]) -->
+      <div id="radar-container">
+        <canvas id="radar-canvas" width="310" height="260"></canvas>
+        <div class="scope-caption">
+          <span id="radar-mode-label">B-SCOPE [B]</span>
+          <span id="radar-msl-label">扫弹:OFF [N]</span>
+          <span id="radar-scale-label">80 KM [R]</span>
+        </div>
+      </div>
+
+      <!-- Bottom-Center Mini Control Hint -->
+      <div id="control-hint"></div>
+
+      <!-- Start / Click-to-Lock Banner -->
+      <div id="start-overlay">
+        <div class="start-card">
+          <div class="start-brand-row">
+            <img src="/logo.svg" alt="澡盆空战模拟器 Logo" class="start-logo" />
+            <div class="start-brand-text">
+              <div class="start-eyebrow" data-i18n="start.eyebrow">a light weight bvr simulator</div>
+              <h1 data-i18n="start.title">澡盆空战模拟器</h1>
+            </div>
+            <button type="button" id="btn-lang-toggle" class="lang-toggle-btn" data-i18n="langToggle">🌐 English</button>
+          </div>
+          <p class="start-desc" data-i18n-html="start.descHtml">
+            高速超视距导弹空战。导引、三九规避，活到最后。
+          </p>
+          <details class="start-controls-details">
+            <summary class="start-controls-summary" data-i18n="start.controlsSummary">操作指南 · 快捷键说明（点击展开）</summary>
+            <div class="start-controls-grid">
+              <div data-i18n-html="start.controls.mouse"><kbd>鼠标</kbd> 自由观察视角</div>
+              <div data-i18n-html="start.controls.ws"><kbd>W/S</kbd> 俯仰角 (默认W低头/S拉起)</div>
+              <div data-i18n-html="start.controls.ad"><kbd>A/D</kbd> 调整水平航向</div>
+              <div data-i18n-html="start.controls.qe"><kbd>Q/E</kbd> 顺序切目标 / 观战</div>
+              <div data-i18n-html="start.controls.rmb"><kbd>右键</kbd> 准星切雷达锁 / 按住 红外-1M 红外锁准星</div>
+              <div data-i18n-html="start.controls.weapon"><kbd>F / 1 / 2 / 滚轮</kbd> 切换 主动-1D / 红外-1M</div>
+              <div data-i18n-html="start.controls.i"><kbd>I</kbd> 短按AI接管/循环切策略 · 长按0.5s取消</div>
+              <div data-i18n-html="start.controls.m"><kbd>M</kbd> 打开/关闭战术地图</div>
+              <div data-i18n-html="start.controls.n"><kbd>N</kbd> 雷达扫描/锁定敌方导弹</div>
+              <div data-i18n-html="start.controls.space"><kbd>SPACE</kbd> 发射 / 长按接管友机</div>
+              <div data-i18n-html="start.controls.j"><kbd>长按 J</kbd> 1.5s返航前线 / 短按切机场 / 0.5s取消</div>
+              <div data-i18n-html="start.controls.shiftCtrl"><kbd>Shift/Ctrl</kbd> 油门 / 减速</div>
+              <div data-i18n-html="start.controls.r"><kbd>R</kbd> 切换雷达量程</div>
+              <div data-i18n-html="start.controls.arrows"><kbd>方向键 ↑↓←→</kbd> 战机二机械雷达手动调向</div>
+              <div data-i18n-html="start.controls.tab"><kbd>TAB</kbd> 按住查看记分板</div>
+              <div data-i18n-html="start.controls.t"><kbd>T</kbd> 观战模式切换观战队伍</div>
+              <div data-i18n-html="start.controls.esc"><kbd>ESC</kbd> 暂停菜单与性能设置</div>
+            </div>
+          </details>
+          <div class="player-setup-row">
+            <span class="player-setup-label" data-i18n="start.setupLabel">玩家战机与挂载</span>
+            <div class="player-setup-selects">
+              <select class="custom-card-select player-aircraft-select" aria-label="Player Fighter">
+                <option value="FIGHTER_1" data-i18n="aircraft.FIGHTER_1">战机一</option>
+                <option value="FIGHTER_2" data-i18n="aircraft.FIGHTER_2">战机二</option>
+              </select>
+              <select class="custom-card-select player-loadout-select" aria-label="Player Loadout">
+                <option value="8xARM1D_2xIRS1M" data-i18n="start.loadoutMixed">2× 红外-1M + 8× 主动-1D</option>
+                <option value="10xARM1D" data-i18n="start.loadoutFullArm1d">10× 主动-1D</option>
+              </select>
+            </div>
+          </div>
+          <div class="start-mode-buttons">
+            <button id="btn-start" class="primary-btn" data-i18n="start.btn16">16v16 标准空战 (32机)</button>
+            <button id="btn-start-32" class="mega-btn" data-i18n="start.btn32">32v32 超级大混战 (64机 · 640弹)</button>
+          </div>
+          <button id="btn-start-custom" class="custom-btn start-custom-btn" data-i18n="start.btnCustom">自定义模式 (观战 · 自定义队名 · 1-32 · 策略数量 · 高度/距离)</button>
+          <div class="start-secondary-buttons">
+            <button id="btn-start-ai-guide" class="secondary-btn" data-i18n="start.btnAiGuide">AI 策略说明 (10 大档案)</button>
+            <button id="btn-start-mods" class="secondary-btn" data-i18n="start.btnMods">模组列表 (MODS)</button>
+            <button id="btn-start-options" class="secondary-btn" data-i18n="start.btnOptions">选项设置 [ESC]</button>
+          </div>
+          <div class="start-version">v1.0.0</div>
+        </div>
+      </div>
+
+      <!-- Scoreboard Overlay (Hold TAB or End of Match) -->
+      <div id="scoreboard-overlay" class="hidden">
+        <div class="scoreboard-card">
+          <div id="scoreboard-header">
+            <div id="match-result-title" data-i18n="scoreboard.title">TACTICAL SCOREBOARD</div>
+            <div id="match-result-sub" data-i18n="scoreboard.defaultSub">16v16 TOP-TIER FOX-3 BVR</div>
+          </div>
+          <div class="scoreboard-columns">
+            <div class="score-col blue-col">
+              <div class="col-title"><span id="sb-blue-name">BLUE TEAM</span><span class="sb-col-meta"><span id="sb-blue-score" class="sb-team-score">0 PTS</span><span id="sb-blue-count">16/16</span></span></div>
+              <table class="score-table">
+                <thead>
+                  <tr><th>#</th><th data-i18n="scoreboard.cols.callsign">CALLSIGN</th><th data-i18n="scoreboard.cols.ai">AI</th><th data-i18n="scoreboard.cols.status">STATUS</th><th data-i18n="scoreboard.cols.k">K</th><th data-i18n="scoreboard.cols.a">A</th><th data-i18n="scoreboard.cols.eva">EVA</th><th data-i18n="scoreboard.cols.pts">PTS</th></tr>
+                </thead>
+                <tbody id="sb-blue-body"></tbody>
+              </table>
+            </div>
+            <div class="score-col red-col">
+              <div class="col-title"><span id="sb-red-name">RED TEAM</span><span class="sb-col-meta"><span id="sb-red-score" class="sb-team-score">0 PTS</span><span id="sb-red-count">16/16</span></span></div>
+              <table class="score-table">
+                <thead>
+                  <tr><th>#</th><th data-i18n="scoreboard.cols.callsign">CALLSIGN</th><th data-i18n="scoreboard.cols.ai">AI</th><th data-i18n="scoreboard.cols.status">STATUS</th><th data-i18n="scoreboard.cols.k">K</th><th data-i18n="scoreboard.cols.a">A</th><th data-i18n="scoreboard.cols.eva">EVA</th><th data-i18n="scoreboard.cols.pts">PTS</th></tr>
+                </thead>
+                <tbody id="sb-red-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="end-match-actions" class="hidden">
+            <div id="end-team-scores">
+              <span id="end-blue-score" class="end-score-blue"></span>
+              <span class="end-score-vs">VS</span>
+              <span id="end-red-score" class="end-score-red"></span>
+            </div>
+            <div id="end-mvp-line"></div>
+            <div class="end-btn-row">
+              <button id="btn-play-again" class="primary-btn" data-i18n="scoreboard.playAgain">再来一局 (NEW MATCH)</button>
+              <button id="btn-end-main-menu" class="secondary-btn" data-i18n="scoreboard.mainMenu">回到主菜单</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ESC Pause Menu -->
+      <div id="pause-overlay" class="hidden">
+        <div class="pause-card">
+          <h2 data-i18n="pause.pausedTitle">PAUSED · 战术菜单</h2>
+          <div class="settings-list">
+            <label class="setting-row hidden" id="opt-player-id-row">
+              <span data-i18n="pause.optPlayerId">玩家 ID (呼号)</span>
+              <input type="text" id="opt-player-id" class="setting-text-input" maxlength="16" placeholder="YOU" />
+            </label>
+            <label class="setting-row">
+              <span data-i18n="pause.optRadarMissiles">雷达扫描并锁定敌方导弹 (快捷键 N)</span>
+              <input type="checkbox" id="opt-radar-missiles" />
+            </label>
+            <label class="setting-row">
+              <span data-i18n="pause.optHoldSteer">按住改变航向/俯仰 (松开立即停止机动)</span>
+              <input type="checkbox" id="opt-hold-steer" checked />
+            </label>
+            <label class="setting-row">
+              <span data-i18n="pause.optInvertPitch">反转俯仰控制 (W低头 / S拉起)</span>
+              <input type="checkbox" id="opt-invert-pitch" checked />
+            </label>
+            <label class="setting-row">
+              <span data-i18n="pause.optRadarMode">雷达显示样式 (快捷键 B 切换)</span>
+              <select id="opt-radar-mode">
+                <option value="B_SCOPE" selected data-i18n="pause.optRadarModeBScope">方形 B-Scope (战雷风格)</option>
+                <option value="PPI" data-i18n="pause.optRadarModePpi">扇形 PPI</option>
+              </select>
+            </label>
+            <label class="setting-row">
+              <span data-i18n="pause.optEco">轻薄本节能模式 (1.0× 分辨率 / 精简尾迹)</span>
+              <input type="checkbox" id="opt-eco" />
+            </label>
+            <label class="setting-row">
+              <span data-i18n="pause.optFps">帧率上限 (FPS Cap)</span>
+              <select id="opt-fps">
+                <option value="60" selected data-i18n="pause.optFps60">60 FPS</option>
+                <option value="30" data-i18n="pause.optFps30">30 FPS (更省电)</option>
+              </select>
+            </label>
+            <label class="setting-row">
+              <span data-i18n="pause.optSimHz">物理模拟频率 (Sim Hz)</span>
+              <select id="opt-sim-hz">
+                <option value="60" selected data-i18n="pause.optSimHz60">60 Hz (高精度)</option>
+                <option value="30" data-i18n="pause.optSimHz30">30 Hz (原版/更省电)</option>
+              </select>
+            </label>
+            <label class="setting-row">
+              <span data-i18n="pause.optSens">鼠标灵敏度</span>
+              <input type="range" id="opt-sens" min="0.3" max="2.5" step="0.1" value="1.0" />
+            </label>
+            <label class="setting-row">
+              <span data-i18n="pause.optVol">音效音量 (RWR / 发射 / 爆炸)</span>
+              <input type="range" id="opt-vol" min="0" max="1" step="0.05" value="0.45" />
+            </label>
+            <label class="setting-row">
+              <span data-i18n="pause.optFf">硬核拟真：主动弹可能误锁友机 (Friendly Pitbull)</span>
+              <input type="checkbox" id="opt-ff" />
+            </label>
+            <div class="setting-row">
+              <span data-i18n="pause.optAiOrder">AI 接管策略循环排序 (快捷键 I)</span>
+              <button type="button" id="btn-open-ai-order" class="setting-action-btn" data-i18n="pause.btnAiOrder">调整排序…</button>
+            </div>
+          </div>
+          <div id="pause-settings-io-wrap" class="pause-settings-io-wrap hidden">
+            <div class="pause-settings-io-row">
+              <button type="button" id="btn-settings-export" class="secondary-btn pause-io-btn" data-i18n="pause.btnExportSettings">导出设置 JSON</button>
+              <button type="button" id="btn-settings-import" class="secondary-btn pause-io-btn" data-i18n="pause.btnImportSettings">导入设置 JSON</button>
+              <input type="file" id="input-settings-import-file" accept=".json,application/json" class="hidden" />
+            </div>
+            <div id="pause-settings-status" class="custom-presets-status hidden"></div>
+            <div class="pause-local-note" data-i18n="pause.localStorageNote">目前数据保存在浏览器中，有需要请导出备份</div>
+          </div>
+          <div class="pause-actions">
+            <button id="btn-resume" class="primary-btn" data-i18n="pause.resumeBtn">继续战斗 (ESC)</button>
+            <button id="btn-pause-ai-guide" class="secondary-btn" data-i18n="pause.aiGuideBtn">AI 策略说明</button>
+            <button id="btn-restart" class="secondary-btn" data-i18n="pause.restartBtn">重新开局</button>
+            <button id="btn-main-menu" class="secondary-btn" data-i18n="pause.mainMenuBtn">回到主菜单 (MAIN MENU)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom Match Modal (Asymmetric 8/16/32, Strategy Counts, Altitude & Distance) -->
+      <div id="custom-match-overlay" class="hidden">
+        <div class="custom-match-card">
+          <div class="custom-match-header">
+            <h2 data-i18n="custom.title">CUSTOM MATCH · 自定义对战配置</h2>
+            <div id="custom-match-summary" class="custom-summary"></div>
+            <div class="custom-top-bar">
+              <label class="custom-spectator-toggle">
+                <input type="checkbox" id="opt-custom-spectator" />
+                <span data-i18n-html="custom.spectatorToggleHtml"><strong>开启观战模式</strong>（全 AI 自主对战 · 不可控制任何战机 · [Q/E] 切换战机 · [T] 切换观战队伍）</span>
+              </label>
+              <button type="button" id="btn-custom-presets" class="custom-presets-btn" data-i18n="custom.btnPresets">自定义配置</button>
+            </div>
+            <div class="custom-options-bar">
+              <div id="custom-player-setup-row" class="player-setup-row custom-player-setup-row">
+                <span class="player-setup-label" data-i18n="start.setupLabel">玩家战机与挂载</span>
+                <div class="player-setup-selects">
+                  <select class="custom-card-select player-aircraft-select" aria-label="Player Fighter">
+                    <option value="FIGHTER_1" data-i18n="aircraft.FIGHTER_1">战机一</option>
+                    <option value="FIGHTER_2" data-i18n="aircraft.FIGHTER_2">战机二</option>
+                  </select>
+                  <select class="custom-card-select player-loadout-select" aria-label="Player Loadout">
+                    <option value="8xARM1D_2xIRS1M" data-i18n="start.loadoutMixed">2× 红外-1M + 8× 主动-1D</option>
+                    <option value="10xARM1D" data-i18n="start.loadoutFullArm1d">10× 主动-1D</option>
+                  </select>
+                </div>
+              </div>
+              <div class="custom-map-row">
+                <span class="player-setup-label" data-i18n="custom.mapLabel">战场地图</span>
+                <select id="custom-map-select" class="custom-card-select custom-map-select"></select>
+              </div>
+            </div>
+          </div>
+          <div class="custom-teams-grid">
+            <div id="custom-team-blue" class="custom-team-col blue-col"></div>
+            <div id="custom-team-red" class="custom-team-col red-col"></div>
+          </div>
+          <div class="custom-footer-actions">
+            <button id="btn-custom-cancel" class="secondary-btn" data-i18n="custom.btnCancel">返回 (ESC)</button>
+            <button id="btn-custom-swap" class="secondary-btn" data-i18n="custom.btnSwap">⇄ 互换双方配置</button>
+            <button id="btn-custom-start" class="primary-btn" data-i18n="custom.btnStart">开始自定义对战</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom Match Preset Manager Modal -->
+      <div id="custom-presets-overlay" class="hidden">
+        <div class="custom-presets-card" role="dialog" aria-modal="true" aria-labelledby="custom-presets-title">
+          <div class="custom-presets-header">
+            <h3 id="custom-presets-title" data-i18n="custom.presets.title">自定义配置管理</h3>
+            <button type="button" id="btn-presets-close-x" class="card-remove-btn" aria-label="Close">×</button>
+          </div>
+          <div class="custom-presets-save-row">
+            <input
+              type="text"
+              id="input-preset-name"
+              class="custom-team-name-input"
+              maxlength="40"
+              placeholder="输入配置名称…"
+            />
+            <button type="button" id="btn-preset-save" class="primary-btn custom-presets-save-btn" data-i18n="custom.presets.btnSave">保存当前配置</button>
+          </div>
+          <div class="custom-presets-transfer-row">
+            <button type="button" id="btn-preset-export" class="secondary-btn custom-presets-mini-action" data-i18n="custom.presets.btnExportCurrent">导出当前 JSON</button>
+            <button type="button" id="btn-preset-import" class="secondary-btn custom-presets-mini-action" data-i18n="custom.presets.btnImport">导入 JSON</button>
+            <input type="file" id="input-preset-import-file" accept=".json,application/json" class="hidden" />
+          </div>
+          <div id="custom-presets-status" class="custom-presets-status hidden"></div>
+          <div id="custom-presets-confirm" class="custom-presets-confirm hidden">
+            <div id="custom-presets-confirm-msg" class="custom-presets-confirm-msg"></div>
+            <div class="custom-presets-confirm-actions">
+              <button type="button" id="btn-presets-confirm-cancel" class="mini-btn" data-i18n="custom.presets.btnCancel">取消</button>
+              <button type="button" id="btn-presets-confirm-ok" class="mini-btn custom-presets-confirm-ok" data-i18n="custom.presets.btnConfirm">确认</button>
+            </div>
+          </div>
+          <div class="custom-presets-list-wrap">
+            <div class="custom-field-label" data-i18n="custom.presets.savedListTitle">已保存的配置</div>
+            <div id="custom-presets-list" class="custom-presets-list"></div>
+          </div>
+          <div class="custom-presets-footer">
+            <span class="custom-presets-local-note" data-i18n="custom.presets.localStorageNote">目前数据保存在浏览器中，有需要请导出备份</span>
+            <button type="button" id="btn-presets-close" class="secondary-btn" data-i18n="custom.presets.btnClose">关闭 (ESC)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Strategy Guide Modal (Accessible from Main Menu & ESC Pause Menu) -->
+      <div id="ai-guide-overlay" class="hidden">
+        <div class="ai-guide-card">
+          <div class="ai-guide-header">
+            <h2 data-i18n="aiGuide.title">AI 战术策略说明 · 10 大 AI 档案</h2>
+            <p class="ai-guide-intro" data-i18n-html="aiGuide.introHtml">
+              每局 NPC 默认从 9 种现役性格中随机分配；<strong>DS41F1214 v3 旧版</strong>保留在自定义对局中供横向对比。含新一代融合旗舰 <strong>MAX</strong>，以及 <strong>DS41F1214</strong>（Apex）与 <strong>Gemini-Neon</strong> 两大策略；战斗中按 <kbd>I</kbd> 键即可让 AI 接管战机并循环体验全部 10 种策略。
+            </p>
+          </div>
+          <div class="ai-guide-grid">
+            <div class="ai-card tag-max">
+              <div class="ai-card-top">
+                <span class="ai-card-title" data-i18n="aiGuide.cards.MAX.title">MAX · 终极融合（双核能量零陷与防空快反）</span>
+                <span class="ai-card-badge" data-i18n="aiGuide.cards.MAX.badge">三九机会狙杀 · ±22° 主动弹快反拦截 · 威胁清空即返战</span>
+              </div>
+              <div class="ai-card-code">MAX</div>
+              <p data-i18n-html="aiGuide.cards.MAX.descHtml">深度融合 <strong>Gemini-Neon</strong> 的航向/俯仰双通道低阻 G 限能量管理与 <strong>DS41F1214</strong> 的 AESA/RWR 精确三维多威胁门控多普勒零陷（支持 4 路敌机数据链雷达同步零陷），并新增四项实战突破：① <strong>三九/离束机会狙杀（Fox-3 on the Beam）</strong>：在防御零陷与卸荷离束期间以 0.56s 满射速免费狙杀闯入机头锥的敌机，并在离束阶段叠加 2.4G 低阻微调瞄准；② <strong>±22° 主动弹快反拦截</strong>：7.5G 瞬时微偏机头直接击落近距主动来袭弹以保住己方数据链，同时过滤已诱偏哑弹并在 10 km 内动用末发保命；③ <strong>威胁清空即时返战</strong>：来袭弹被击落或越过 44° 后立即结束离束等待，抢回 2–3.5 秒进攻节奏；④ <strong>主机场 SAM 禁飞区规避 + 三点地形前瞻 + 贴地多径大俯角压制</strong>。40 局 16v16 独立镜像测试中对 <strong>DS41F1214</strong> 为 <strong>323/189（K/D 1.71）</strong>，对 <strong>Gemini-Neon</strong> 为 <strong>282/188（K/D 1.50）</strong>，对传统混合编队达 <strong>74/6（K/D 12.33）</strong>。</p>
+            </div>
+
+            <div class="ai-card tag-ds41">
+              <div class="ai-card-top">
+                <span class="ai-card-title" data-i18n="aiGuide.cards.DS41F1214.title">DS41F1214 · 高能猎杀（Apex）</span>
+                <span class="ai-card-badge" data-i18n="aiGuide.cards.DS41F1214.badge">G 限能量管理 · 3D 门控零陷 · 0.56s 双波次</span>
+              </div>
+              <div class="ai-card-code">DS41F1214</div>
+              <p data-i18n-html="aiGuide.cards.DS41F1214.descHtml">围绕能量重做整条杀伤链：航向与仰角指令都按气动/结构可用 G 限幅，避免每次小修正都拉满 11.5G 掉速；远距高空超巡，发射后以 3 秒 64° F-Pole 维持数据链，对热/近目标打 2 发快射（0.56 秒再装填）。防御端使用<strong>3D 门控满意度多普勒零陷</strong>，融合 AESA 与主动 RWR，并把正在制导来袭弹的敌机雷达作为低权约束；包含 chaff 感知门限、航向回滞与 1.6G 卸荷离束。机头反导窗口扩大到 22 km（高速）/16.5 km（低速）。50 局 16v16 镜像基准中对旧版 DS41 v3 为 <strong>705/94</strong> 对 <strong>93/705</strong>（击杀/损失）。</p>
+            </div>
+
+            <div class="ai-card tag-ds41">
+              <div class="ai-card-top">
+                <span class="ai-card-title" data-i18n="aiGuide.cards.DS41F1214_V3.title">DS41F1214 v3 · 旧版对照</span>
+                <span class="ai-card-badge" data-i18n="aiGuide.cards.DS41F1214_V3.badge">保留用于对比 · 末制导门控 MT-DNO</span>
+              </div>
+              <div class="ai-card-code">DS41F1214_V3</div>
+              <p data-i18n-html="aiGuide.cards.DS41F1214_V3.descHtml">上一版 DS41 的完整保留：仅在至少两枚 ACTIVE 末制导威胁时启用，融合 AESA 与 RWR，未来威胁保留 0.25 权重，并用 180 航向加权径向速度求解。默认不进入随机池；在自定义对局中把 <strong>DS41 v3 旧版</strong> 单独分配给一方，即可和新版或 Gemini-Neon 同场比较。</p>
+            </div>
+
+            <div class="ai-card tag-neon">
+              <div class="ai-card-top">
+                <span class="ai-card-title" data-i18n="aiGuide.cards.GEMINI_NEON.title">Gemini-Neon · 全域能量与 3D 多普勒最优控制</span>
+                <span class="ai-card-badge" data-i18n="aiGuide.cards.GEMINI_NEON.badge">航向/俯仰低阻 G 限 · 3D 门控多威胁零陷 · 快节奏数据链 F-Pole</span>
+              </div>
+              <div class="ai-card-code">GEMINI_NEON</div>
+              <p data-i18n-html="aiGuide.cards.GEMINI_NEON.descHtml">基于气动与脉冲多普勒物理从第一性原理构建的旗舰 BVR 策略：核心采用<strong>航向 + 俯仰双通道低诱导阻力 G 限能量管理</strong>（巡航 1.8G / 瞄准 4.5G / 零陷内 1.6G），根除小角度修正触发 11.5G 失速掉速的隐性损耗，全程维持<strong>马赫 2.1–2.4 超音速能量优势</strong>；防空运行<strong>3D 门控满意度多威胁多普勒零陷求解器</strong>（精确解算三维径向速度并叠加航向滞回，重叠零陷同步破锁、非重叠角度绝不落入致命死区，配合距离自适应 1G 卸荷防重连脱离）；进攻端结合动态不可逃逸包线（DLZ）、<strong>快节奏 3.0s 数据链 F-Pole 偏航与 0.70s 错峰双波次饱和压制</strong>，以及对机头来袭弹的外科手术式自卫反导。</p>
+            </div>
+
+            <div class="ai-card tag-lottery">
+              <div class="ai-card-top">
+                <span class="ai-card-title" data-i18n="aiGuide.cards.BVR_SNIPER.title">满仓抽卡流</span>
+                <span class="ai-card-badge" data-i18n="aiGuide.cards.BVR_SNIPER.badge">射程 50 km · 全弹齐射</span>
+              </div>
+              <div class="ai-card-code">BVR_SNIPER</div>
+              <p data-i18n-html="aiGuide.cards.BVR_SNIPER.descHtml">不额外爬升（维持 ~6600m），进入 50 km 后<strong>一次性连续向不同目标倾泻全部 10 发 主动-1D</strong>，随后<strong>带约 50° 偏航角持续 AESA 数据链引导</strong>，直到 RWR 导弹告警响起（或导弹全部主动开机）才正式掉头撤离返航。</p>
+            </div>
+
+            <div class="ai-card tag-interceptor">
+              <div class="ai-card-top">
+                <span class="ai-card-title" data-i18n="aiGuide.cards.MISSILE_INTERCEPTOR.title">对弹者</span>
+                <span class="ai-card-badge" data-i18n="aiGuide.cards.MISSILE_INTERCEPTOR.badge">对机 32 km · 全程扫弹</span>
+              </div>
+              <div class="ai-card-code">MISSILE_INTERCEPTOR</div>
+              <p data-i18n-html="aiGuide.cards.MISSILE_INTERCEPTOR.descHtml">全程开启 AESA 扫弹，<strong>优先发射 主动-1D 迎头拦截锁定自己的敌方导弹</strong>（兼顾 26 km 内来袭敌弹，不重复浪费齐射）；对敌机则保持高空走位并在 <strong>32 km</strong> 内开火接战。</p>
+            </div>
+
+            <div class="ai-card tag-defense">
+              <div class="ai-card-top">
+                <span class="ai-card-title" data-i18n="aiGuide.cards.DEFENSIVE_NOTCHER.title">三九老油条</span>
+                <span class="ai-card-badge" data-i18n="aiGuide.cards.DEFENSIVE_NOTCHER.badge">射程 20 km</span>
+              </div>
+              <div class="ai-card-code">DEFENSIVE_NOTCHER</div>
+              <p data-i18n-html="aiGuide.cards.DEFENSIVE_NOTCHER.descHtml">20 km 内开火后立刻拉 85°–90° 防御姿态并压低高度；一旦敌弹在 15.8 km 开机，立刻选择最近一侧稳定维持 2.4 秒三九机动破锁，生存率极高。</p>
+            </div>
+
+            <div class="ai-card tag-deck">
+              <div class="ai-card-top">
+                <span class="ai-card-title" data-i18n="aiGuide.cards.DECK_HUGGER.title">贴地多径流</span>
+                <span class="ai-card-badge" data-i18n="aiGuide.cards.DECK_HUGGER.badge">射程 28 km</span>
+              </div>
+              <div class="ai-card-code">DECK_HUGGER</div>
+              <p data-i18n-html="aiGuide.cards.DECK_HUGGER.descHtml">开局主动俯冲至离地 <strong>50 m</strong> 超低空飞行，充分利用 62 m 以下的雷达多径效应让敌方高空导弹砸地失效，逼近至 28 km 内低打高突袭。</p>
+            </div>
+
+            <div class="ai-card tag-flank">
+              <div class="ai-card-top">
+                <span class="ai-card-title" data-i18n="aiGuide.cards.FLANKER.title">侧翼绕后流</span>
+                <span class="ai-card-badge" data-i18n="aiGuide.cards.FLANKER.badge">射程 28 km</span>
+              </div>
+              <div class="ai-card-code">FLANKER</div>
+              <p data-i18n-html="aiGuide.cards.FLANKER.descHtml">远距离大角度偏航绕向战场左右侧翼并爬升至 7400m，避开正面远程导弹海，在 28 km 内从敌方雷达扫描盲区边缘切入侧袭。</p>
+            </div>
+
+            <div class="ai-card tag-rtb">
+              <div class="ai-card-top">
+                <span class="ai-card-title" data-i18n="aiGuide.cards.RTB_OPPORTUNIST.title">稳健返航流</span>
+                <span class="ai-card-badge" data-i18n="aiGuide.cards.RTB_OPPORTUNIST.badge">射程 28 km</span>
+              </div>
+              <div class="ai-card-code">RTB_OPPORTUNIST</div>
+              <p data-i18n-html="aiGuide.cards.RTB_OPPORTUNIST.descHtml">28 km 中距稳健 Crank 交战；一旦导弹耗尽或机身/发动机血量跌破 40%，立即触发自动返航进近降落，补满 10 发导弹和血量后在 1000m 重生返场。</p>
+            </div>
+          </div>
+          <div class="ai-guide-footer" data-i18n-html="aiGuide.footerHtml">
+            <strong>全局 AI 通用机制：</strong>
+            所有 AI 发射导弹均要求目标位于机头 <strong>27°×27°（±13.5°）</strong> 指向锥内；面对主动弹均会稳定维持 ≥2.4 秒三九线以突破 1 秒脱锁门限；返航/进近降落途中一旦 RWR 告警响起，将立即中止降落并优先摆脱导弹，确认安全后再恢复返航；发动机受损后自动收掉加力（85%）避免双倍热耗血，重伤时关机滑翔返航；表速低于 290 km/h IAS 自动推杆改出防失速。
+          </div>
+          <button id="btn-close-ai-guide" class="primary-btn ai-guide-close" data-i18n="aiGuide.closeBtn">返回 (CLOSE)</button>
+        </div>
+      </div>
+
+      <!-- Mod Manager Modal (Accessible from Main Menu) -->
+      <div id="mod-manager-overlay" class="hidden">
+        <div class="mod-manager-card">
+          <div class="mod-manager-header">
+            <h2 data-i18n="mods.title">MODS · 模组列表管理</h2>
+            <p class="mod-manager-intro" data-i18n-html="mods.introHtml">
+              所有核心内容与扩展包均按同一模组协议加载：<strong>default_modules</strong> 为基础默认模组（不可禁用），<strong>external_modules</strong> 为外部扩展模组（可随时启用/禁用）。
+            </p>
+            <div id="mod-manager-summary" class="custom-summary"></div>
+          </div>
+          <div class="mod-manager-body">
+            <div class="mod-section">
+              <div class="mod-section-title" data-i18n="mods.sectionExternal">外部模组 · external_modules（可启用 / 禁用）</div>
+              <div id="mod-list-external" class="mod-list"></div>
+            </div>
+            <div class="mod-section">
+              <div class="mod-section-title" data-i18n="mods.sectionDefault">默认模组 · default_modules（不可禁用）</div>
+              <div id="mod-list-default" class="mod-list"></div>
+            </div>
+          </div>
+          <div class="mod-manager-footer">
+            <button type="button" id="btn-mods-reset" class="secondary-btn" data-i18n="mods.resetBtn">恢复默认模组状态</button>
+            <button type="button" id="btn-mods-close" class="primary-btn" data-i18n="mods.closeBtn">完成并返回 (ESC)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Takeover Strategy Order Modal (Accessible from Settings / Pause Menu) -->
+      <div id="ai-order-overlay" class="hidden">
+        <div class="ai-order-card">
+          <div class="ai-order-header">
+            <h2 data-i18n="aiOrder.title">AI 接管策略排序 · [I] 键循环顺序</h2>
+            <p class="ai-order-intro" data-i18n-html="aiOrder.introHtml">
+              战斗中短按 <kbd>I</kbd> 将按下方从上到下的顺序循环切换已启用的 AI 接管策略，到最后一项后回到第一项；<strong>长按 <kbd>I</kbd> 0.5 秒</strong>取消接管并返回手动操控。支持<strong>拖拽排序</strong>、禁用或使用右侧按钮调整。
+            </p>
+          </div>
+          <div id="ai-order-list" class="ai-order-list"></div>
+          <div class="ai-order-footer">
+            <button type="button" id="btn-ai-order-reset" class="secondary-btn" data-i18n="aiOrder.resetBtn">恢复默认顺序</button>
+            <button type="button" id="btn-ai-order-close" class="primary-btn" data-i18n="aiOrder.closeBtn">完成并返回 (ESC)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

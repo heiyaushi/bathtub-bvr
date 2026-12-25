@@ -1,0 +1,16 @@
+{
+  "id": "default.irs1m-config",
+  "number": "14",
+  "name": {
+    "zh": "14 · 红外-1M（+红外导引头）数值与设定",
+    "en": "14 · IRS-1M (+ IRCCM Seeker) Config"
+  },
+  "description": {
+    "zh": "红外-1M 全向矢量推力格斗弹动力、50G/28G TVC 转向、±75° 大离轴导引头、1.15° 缩门限 IRCCM 抗干扰、前后向锁距与 MAW 告警参数。",
+    "en": "IRS-1M TVC dogfight missile motor, 50G/28G TVC agility, ±75° HOBS gimbal, 1.15° IRCCM gatewidth, front/rear lock ranges, and MAW range."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "weapon",
+  "order": 14
+}

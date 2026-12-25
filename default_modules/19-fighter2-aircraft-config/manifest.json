@@ -1,0 +1,17 @@
+{
+  "id": "default.aircraft-fighter2",
+  "number": "19",
+  "name": {
+    "zh": "19 · 战机二（机械扫描雷达）数值与设定",
+    "en": "19 · Fighter 2 (Mechanical Radar) Config"
+  },
+  "description": {
+    "zh": "单发轻型高速战机（战机二）：最多挂载 8 发导弹（可选 2 发红外弹），重量、阻力与升力均减 10%，转向速度减 15%，配备 50°×10° 机械扫描雷达（方向键手动调向，0.75 秒更新一次）。",
+    "en": "Lightweight single-engine interceptor (Fighter 2): up to 8 missiles (2 optional IR), -10% mass, drag & lift, -15% turn rate, equipped with a 50°×10° mechanical scanning radar (arrow keys to slew, 0.75s update interval)."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "aircraft",
+  "order": 19,
+  "defaultEnabled": true
+}

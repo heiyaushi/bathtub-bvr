@@ -1,0 +1,17 @@
+{
+  "id": "default.map-mountain-ridge",
+  "number": "17",
+  "name": {
+    "zh": "横穿山脉",
+    "en": "Transverse Ridge"
+  },
+  "description": {
+    "zh": "中央横穿东西走向的 2500m+ 险峻雪山山脉，所有机场带随机左右偏移与跑道朝向旋转。",
+    "en": "A massive 2500m+ east-west alpine mountain range cutting across the battlefield, with randomly offset and rotated airfields."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "map",
+  "order": 17,
+  "defaultEnabled": true
+}

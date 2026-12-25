@@ -1,0 +1,16 @@
+{
+  "id": "default.sam-turret-model",
+  "number": "07",
+  "name": {
+    "zh": "07 · SAM 防空发射塔模型",
+    "en": "07 · SAM Launcher Turret Model"
+  },
+  "description": {
+    "zh": "机场六边形防空导弹发射阵地 3D 实例化模型、材质与红蓝阵营涂装。",
+    "en": "Hexagonal airfield SAM launcher pad instanced 3D geometry, material, and team color styling."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "model",
+  "order": 7
+}

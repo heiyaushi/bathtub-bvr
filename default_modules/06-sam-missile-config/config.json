@@ -1,0 +1,15 @@
+{
+  "speedInit": 220,
+  "thrust": 42000,
+  "burnTime": 4.2,
+  "massInit": 180,
+  "massEnd": 95,
+  "maxG": 55,
+  "pnGain": 5.0,
+  "clMax": 26.0,
+  "inducedK": 0.025,
+  "armTime": 0.25,
+  "proxRadius": 19.26,
+  "lifetime": 16,
+  "minSpeed": 160
+}

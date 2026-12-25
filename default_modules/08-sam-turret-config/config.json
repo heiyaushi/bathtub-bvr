@@ -1,0 +1,13 @@
+{
+  "perAirfield": 3,
+  "runwaySpacingRatio": 0.42,
+  "sideOffsetX": 190,
+  "radarRange": 12000,
+  "fireRange": 8000,
+  "cooldown": 2.5,
+  "ammoCapacity": 4,
+  "reloadTime": 20.0,
+  "aircraftTrackMemory": 2.6,
+  "missileTrackMemory": 0.65,
+  "launchHeightOffset": 8
+}

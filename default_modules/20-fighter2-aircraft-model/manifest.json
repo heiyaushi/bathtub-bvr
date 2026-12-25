@@ -1,0 +1,17 @@
+{
+  "id": "default.aircraft-model-fighter2",
+  "number": "20",
+  "name": {
+    "zh": "20 · 单发战机模型（战机二专用）",
+    "en": "20 · Single-Engine Fighter Model (Fighter 2)"
+  },
+  "description": {
+    "zh": "供战机二使用的低多边形单发超音速战机模型：细长尖锐机头、侧置进气道、薄梯形后掠机翼、单高垂尾与单发中央马赫环加力尾焰。",
+    "en": "Low-poly single-engine supersonic fighter model for Fighter 2: needle nose, side intakes, thin swept trapezoidal wings, tall single vertical fin, and single central Mach-diamond afterburner plume."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "model",
+  "order": 20,
+  "defaultEnabled": true
+}

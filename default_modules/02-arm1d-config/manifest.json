@@ -1,0 +1,16 @@
+{
+  "id": "default.arm1d-config",
+  "number": "02",
+  "name": {
+    "zh": "02 · 主动-1D（+主动雷达导引头）数值与设定",
+    "en": "02 · ARM-1D (+ Active Radar Seeker) Config"
+  },
+  "description": {
+    "zh": "主动-1D 主动中距弹动力推进、气动阻力、40G 过载、16 km 主动雷达开机、多普勒三九门限、箔条诱偏、低空多径与战斗部引信参数。",
+    "en": "ARM-1D propulsion, drag, 40G load limit, 16 km active radar seeker, Doppler notch & chaff gates, multipath altitude, and warhead fuse settings."
+  },
+  "version": "1.0.0",
+  "author": "Missile Rush Core",
+  "category": "weapon",
+  "order": 2
+}

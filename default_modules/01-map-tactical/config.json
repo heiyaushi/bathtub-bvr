@@ -1,0 +1,14 @@
+{
+  "mapHalfSize": 95000,
+  "spawnZOffset": 34000,
+  "spawnXSpread": 8500,
+  "spawnAltBase": 6600,
+  "spawnAltJitter": 450,
+  "spawnMachBase": 1.8,
+  "spawnMachJitter": 0.12,
+  "airfieldZOffset": 58000,
+  "forwardAirfieldZOffset": 29000,
+  "runwayLength": 3200,
+  "runwayWidth": 90,
+  "visualSpotRange": 8500
+}
