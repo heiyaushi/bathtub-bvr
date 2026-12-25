@@ -166,7 +166,7 @@ describe('Fighter 2 (Mod 19 Config + Mod 20 Model) & GEMINI_NEON_F2', () => {
     expect(obs.tracks[0].sampleAge).toBe(0);
   });
 
-  it('builds Fighter 2 single-engine low-poly detail mesh and assigns 8-missile / 6+2 loadouts and default AI aircraft correctly', () => {
+  it('builds Fighter 2 single-engine low-poly detail mesh and assigns 7-missile / 5+2 loadouts and default AI aircraft correctly', () => {
     const world = new SimulationWorld();
     const settings = createDefaultSettings();
     settings.playerAircraft = sanitizeAircraftType('FIGHTER_2');
@@ -194,7 +194,7 @@ describe('Fighter 2 (Mod 19 Config + Mod 20 Model) & GEMINI_NEON_F2', () => {
     ];
     world.resetMatch(4, cfg, 42);
 
-    // Player in Fighter 2 mixed loadout: 6× ARM-1D + 2× IRS-1M = 8 missiles
+    // Player in Fighter 2 mixed loadout: 5× ARM-1D + 2× IRS-1M = 7 missiles
     const player = world.aircraft[world.playerId];
     const f2Model = getAircraftModelById('FIGHTER_2');
     const mats = f2Model.createSharedMaterials();
@@ -210,13 +210,13 @@ describe('Fighter 2 (Mod 19 Config + Mod 20 Model) & GEMINI_NEON_F2', () => {
     expect(detail.innerPlumeMat).toBeDefined();
     expect(detail.logoMount).toBeDefined();
     expect(player.aircraftType).toBe('FIGHTER_2');
-    expect(player.missilesLeft).toBe(6);
+    expect(player.missilesLeft).toBe(5);
     expect(player.irs1mLeft).toBe(2);
     expect(player.missilesLeft + player.irs1mLeft).toBe(
       getAircraftConfigById('FIGHTER_2').missileCapacity
     );
 
-    // Blue AI: GEMINI_NEON defaults to FIGHTER_1 (10 missiles), GEMINI_NEON_F2 defaults to FIGHTER_2 (8 missiles)
+    // Blue AI: GEMINI_NEON defaults to FIGHTER_1 (10 missiles), GEMINI_NEON_F2 defaults to FIGHTER_2 (7 missiles)
     const blueAi = world.aircraft.filter((a) => a.team === 0 && !a.isPlayer);
     const neon1 = blueAi.filter((a) => a.strategy === 'GEMINI_NEON');
     const neon2 = blueAi.filter((a) => a.strategy === 'GEMINI_NEON_F2');
@@ -227,14 +227,14 @@ describe('Fighter 2 (Mod 19 Config + Mod 20 Model) & GEMINI_NEON_F2', () => {
       expect(a.missilesLeft).toBe(10);
     }
     expect(neon2[0].aircraftType).toBe('FIGHTER_2');
-    expect(neon2[0].missilesLeft).toBe(8);
+    expect(neon2[0].missilesLeft).toBe(7);
 
-    // Red AI: DS41F1214 defaults to FIGHTER_1; BVR_SNIPER explicitly overridden to FIGHTER_2 + 6+2
+    // Red AI: DS41F1214 defaults to FIGHTER_1; BVR_SNIPER explicitly overridden to FIGHTER_2 + 5+2
     const redDs = world.aircraft.filter((a) => a.team === 1 && a.strategy === 'DS41F1214');
     const redF2 = world.aircraft.filter((a) => a.team === 1 && a.strategy === 'BVR_SNIPER');
     expect(redDs.every((a) => a.aircraftType === 'FIGHTER_1' && a.missilesLeft === 10)).toBe(true);
     expect(
-      redF2.every((a) => a.aircraftType === 'FIGHTER_2' && a.missilesLeft === 6 && a.irs1mLeft === 2)
+      redF2.every((a) => a.aircraftType === 'FIGHTER_2' && a.missilesLeft === 5 && a.irs1mLeft === 2)
     ).toBe(true);
   });
 });

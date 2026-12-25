@@ -6,24 +6,35 @@ describe('32 Aircraft + 256 Active Missiles Performance Benchmark', () => {
   it('simulates 300 ticks (10 seconds of full 30 Hz Fox-3 chaos) well under laptop CPU budget', () => {
     const world = new SimulationWorld();
 
-    // Launch 8 missiles from each of the 32 aircraft (ARM-1D + any IRS-1M) -> 256 simultaneous active missiles!
-    for (let i = 0; i < world.aircraft.length; i++) {
+    // Launch 8 missiles per aircraft, then top up to 256 if any Fighter 2 jets carry 7 missiles
+    const targetActive = 256;
+    let launched = 0;
+    for (let i = 0; i < world.aircraft.length && launched < targetActive; i++) {
       const shooter = world.aircraft[i];
       const enemyOffset = shooter.team === 0 ? 16 : 0;
-      const armVolley = Math.min(8, shooter.missilesLeft);
+      const armVolley = Math.min(8, targetActive - launched, shooter.missilesLeft);
       for (let m = 0; m < armVolley; m++) {
         shooter.fireCooldown = 0;
-        world.fireArm1d(shooter, enemyOffset + (m % 16));
+        if (world.fireArm1d(shooter, enemyOffset + (m % 16))) launched++;
       }
-      const irRem = Math.min(8 - armVolley, shooter.irs1mLeft);
+      const irRem = Math.min(8 - armVolley, targetActive - launched, shooter.irs1mLeft);
       for (let m = 0; m < irRem; m++) {
         shooter.fireCooldown = 0;
-        world.fireIRS1M(shooter, enemyOffset + (m % 16));
+        if (world.fireIRS1M(shooter, enemyOffset + (m % 16))) launched++;
+      }
+    }
+    for (let i = 0; i < world.aircraft.length && launched < targetActive; i++) {
+      const shooter = world.aircraft[i];
+      const enemyOffset = shooter.team === 0 ? 16 : 0;
+      while (launched < targetActive && shooter.missilesLeft > 0) {
+        shooter.fireCooldown = 0;
+        if (world.fireArm1d(shooter, enemyOffset + (launched % 16))) launched++;
+        else break;
       }
     }
 
     const activeCount = world.missiles.filter((m) => m.active).length;
-    expect(activeCount).toBe(256);
+    expect(activeCount).toBe(targetActive);
 
     const t0 = performance.now();
     const TICKS = 300; // 10 seconds at 30 Hz
@@ -48,7 +59,7 @@ describe('32 Aircraft + 256 Active Missiles Performance Benchmark', () => {
       expect(ac.callsign.length).toBeGreaterThan(0);
     }
 
-    // Launch every missile from all 64 aircraft (Fighter 1 = 10, Fighter 2 = 8) -> >512 simultaneous active missiles!
+    // Launch every missile from all 64 aircraft (Fighter 1 = 10, Fighter 2 = 7) -> >512 simultaneous active missiles!
     const expectedTotalMissiles = world.aircraft.reduce(
       (sum, ac) => sum + ac.missilesLeft + ac.irs1mLeft,
       0

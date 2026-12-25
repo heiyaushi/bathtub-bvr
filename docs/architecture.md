@@ -125,7 +125,7 @@ requestAnimationFrame (src/main.ts)
 | 16 | `16-battle-replay` | `replay` | 战斗录制、紧凑二进制编解码（v4 动态机型/策略字符串表，兼容 v1–v3）、历史管理与回放控制 |
 | 17 | `17-map-mountain-ridge` | `map` | 横贯高山山脊地图（含按种子随机偏移/旋转的机场布局） |
 | 18 | `18-map-desert-oasis` | `map` | 沙漠绿洲湖盆地图（含随机偏移/旋转机场布局） |
-| 19 | `19-fighter2-aircraft-config` | `aircraft` | 战机二（`FIGHTER_2`）8 弹轻型高速配置与 50°×10° / 0.75s 机械扫描雷达 |
+| 19 | `19-fighter2-aircraft-config` | `aircraft` | 战机二（`FIGHTER_2`）7 弹轻型高速配置与 50°×10° / 0.75s 机械扫描雷达 |
 | 20 | `20-fighter2-aircraft-model` | `model` | 战机二专属 Low-Poly 单发短翼战机 3D 模型 |
 
 ---

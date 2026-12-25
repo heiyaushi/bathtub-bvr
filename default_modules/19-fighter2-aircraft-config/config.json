@@ -13,7 +13,7 @@
   "minSpeed": 18,
   "maxSpeed": 840,
   "maxAlt": 16000,
-  "missileCapacity": 8,
+  "missileCapacity": 7,
   "chaffCapacity": 240,
   "flareCapacity": 120,
   "fireCooldown": 0.55,

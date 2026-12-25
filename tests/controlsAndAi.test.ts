@@ -143,7 +143,7 @@ describe('Reticle Target Selection, IRS-1M Loadout, Player AI Takeover & New AI 
         expect(npc.irs1mLeft === 0 || npc.irs1mLeft === 2).toBe(true);
       } else if (npc.strategy === 'GEMINI_NEON_F2') {
         expect(npc.aircraftType).toBe('FIGHTER_2');
-        expect(npc.missilesLeft + npc.irs1mLeft).toBe(8);
+        expect(npc.missilesLeft + npc.irs1mLeft).toBe(7);
         expect(npc.irs1mLeft === 0 || npc.irs1mLeft === 2).toBe(true);
       } else {
         expect(npc.aircraftType).toBe('FIGHTER_1');

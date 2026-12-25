@@ -446,8 +446,8 @@ export function buildWikiSections(lang: Language): WikiSection[] {
           type: 'callout',
           tone: 'info',
           html: isZh
-            ? '<strong>战机二（Mod 19 / Mod 20 单发低多边形战机）</strong>：相比战机一，空重、气动阻力与最大升力各降低 <strong>10%</strong>（极速与能量保持更优），转向速度降低 <strong>15%</strong>，最多挂载 <strong>8 枚导弹</strong>（可选 6×主动-1D + 2×红外-1M），并换装 <strong>50°×10° 机械扫描雷达</strong>（最大探测距离一致，需用方向键手动调整扫描方向，目标刷新频率 <strong>0.75s/次</strong>）。'
-            : '<strong>Fighter 2 (Mod 19 / Mod 20 Low-Poly Single-Engine Fighter)</strong>: Compared to Fighter 1, reduces empty mass, aerodynamic drag, and max lift by <strong>10%</strong> each for superior supercruise and energy retention, lowers turn rate by <strong>15%</strong>, carries up to <strong>8 missiles</strong> (optional 6× ARM-1D + 2× IRS-1M), and equips a <strong>50°×10° mechanical scanning radar</strong> (same max range, steered manually via Arrow keys, refreshing tracks every <strong>0.75s</strong>).',
+            ? '<strong>战机二（Mod 19 / Mod 20 单发低多边形战机）</strong>：相比战机一，空重、气动阻力与最大升力各降低 <strong>10%</strong>（极速与能量保持更优），转向速度降低 <strong>15%</strong>，最多挂载 <strong>7 枚导弹</strong>（可选 5×主动-1D + 2×红外-1M），并换装 <strong>50°×10° 机械扫描雷达</strong>（最大探测距离一致，需用方向键手动调整扫描方向，目标刷新频率 <strong>0.75s/次</strong>）。'
+            : '<strong>Fighter 2 (Mod 19 / Mod 20 Low-Poly Single-Engine Fighter)</strong>: Compared to Fighter 1, reduces empty mass, aerodynamic drag, and max lift by <strong>10%</strong> each for superior supercruise and energy retention, lowers turn rate by <strong>15%</strong>, carries up to <strong>7 missiles</strong> (optional 5× ARM-1D + 2× IRS-1M), and equips a <strong>50°×10° mechanical scanning radar</strong> (same max range, steered manually via Arrow keys, refreshing tracks every <strong>0.75s</strong>).',
         },
         {
           type: 'callout',

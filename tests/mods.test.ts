@@ -343,7 +343,7 @@ describe('Modular Architecture (20 Default Modules + External Module Protocol)',
     expect(aircraftEntries.map((a) => a.id)).toEqual(['FIGHTER_1', 'FIGHTER_2']);
     const f1 = getAircraftConfigById('FIGHTER_1');
     const f2 = getAircraftConfigById('FIGHTER_2');
-    expect(f2.missileCapacity).toBe(8);
+    expect(f2.missileCapacity).toBe(7);
     expect(f2.massEmpty).toBeCloseTo(f1.massEmpty * 0.9, 5);
     expect(f2.cd0Subsonic).toBeCloseTo(f1.cd0Subsonic * 0.9, 6);
     expect(f2.cd0TransonicPeak).toBeCloseTo(f1.cd0TransonicPeak * 0.9, 6);

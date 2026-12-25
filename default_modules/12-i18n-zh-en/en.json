@@ -323,7 +323,7 @@
       "GEMINI_NEON_F2": {
         "title": "Gemini-Neon F2 · Fighter 2 Specialist (Mech Radar Energy Hunter)",
         "badge": "Default Fighter 2 · Active Mech Dish Steering · High-TWR Energy",
-        "descHtml": "Built from <strong>Gemini-Neon</strong> and specialized for <strong>Fighter 2 (single-engine airframe)</strong>: actively slews the <strong>50°×10° mechanical radar</strong> (0.75s update rate) with horizon-stabilized search bars, F-Pole datalink tracking, and threat-sector look-in; adapts notch lead, G-limits, and 8-missile fire discipline for <strong>-15% turn rate</strong> while leveraging Fighter 2's <strong>-10% mass & drag</strong> high-energy envelope to go toe-to-toe with DS41 Apex."
+        "descHtml": "Built from <strong>Gemini-Neon</strong> and specialized for <strong>Fighter 2 (single-engine airframe)</strong>: actively slews the <strong>50°×10° mechanical radar</strong> (0.75s update rate) with horizon-stabilized search bars, F-Pole datalink tracking, and threat-sector look-in; adapts notch lead, G-limits, and 7-missile fire discipline for <strong>-15% turn rate</strong> while leveraging Fighter 2's <strong>-10% mass & drag</strong> high-energy envelope to go toe-to-toe with DS41 Apex."
       },
       "BVR_SNIPER": {
         "title": "Full-Rack Sniper",

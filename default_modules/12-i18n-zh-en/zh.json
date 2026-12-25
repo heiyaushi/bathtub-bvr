@@ -323,7 +323,7 @@
       "GEMINI_NEON_F2": {
         "title": "Gemini-Neon F2 · 战机二特化（机械雷达能量猎杀）",
         "badge": "默认驾驶战机二 · 主动机械雷达调向 · 高推重比能量压制",
-        "descHtml": "基于 <strong>Gemini-Neon</strong> 为<strong>战机二（单发构型）</strong>深度定制的特化策略：主动操控 <strong>50°×10° 机械扫描雷达</strong>（0.75 秒刷新）进行俯仰地平线稳定搜索、偏航 F-Pole 数据链跟踪与威胁扇区前瞻扫描；针对<strong>转向速度 -15%</strong> 与<strong>8 发载弹</strong>优化零陷提前量、过载补偿与弹药节奏，并充分利用战机二<strong>重量与阻力均减 10%</strong>的高空高速能量优势与 DS41F1214 新版分庭抗礼。"
+        "descHtml": "基于 <strong>Gemini-Neon</strong> 为<strong>战机二（单发构型）</strong>深度定制的特化策略：主动操控 <strong>50°×10° 机械扫描雷达</strong>（0.75 秒刷新）进行俯仰地平线稳定搜索、偏航 F-Pole 数据链跟踪与威胁扇区前瞻扫描；针对<strong>转向速度 -15%</strong> 与<strong>7 发载弹</strong>优化零陷提前量、过载补偿与弹药节奏，并充分利用战机二<strong>重量与阻力均减 10%</strong>的高空高速能量优势与 DS41F1214 新版分庭抗礼。"
       },
       "BVR_SNIPER": {
         "title": "满仓抽卡流",

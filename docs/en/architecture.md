@@ -125,7 +125,7 @@ All core game content is organized as default modules under `default_modules/`, 
 | 16 | `16-battle-replay` | `replay` | Battle recording, compact binary codec (v4 dynamic aircraft/strategy string table, compatible with v1–v3), history manager, and playback controls |
 | 17 | `17-map-mountain-ridge` | `map` | Transverse alpine ridge map (with seed-randomized airfield offset/rotation) |
 | 18 | `18-map-desert-oasis` | `map` | Desert oasis basin map (with seed-randomized airfield offset/rotation) |
-| 19 | `19-fighter2-aircraft-config` | `aircraft` | Fighter 2 (`FIGHTER_2`) lightweight 8-missile config with 50°×10° / 0.75s mechanical radar |
+| 19 | `19-fighter2-aircraft-config` | `aircraft` | Fighter 2 (`FIGHTER_2`) lightweight 7-missile config with 50°×10° / 0.75s mechanical radar |
 | 20 | `20-fighter2-aircraft-model` | `model` | Fighter 2 low-poly single-engine short-wing 3D model |
 
 ---
