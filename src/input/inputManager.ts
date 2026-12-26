@@ -8,6 +8,7 @@ export interface InputCallbacks {
   onToggleRadarRange: () => void;
   onToggleRadarMode: () => void;
   onToggleRadarMissiles: () => void;
+  onCycleMechRadarMode?: () => void;
   onToggleMap: () => void;
   onShortPressI: () => void;
   onTogglePause: () => void;
@@ -436,6 +437,7 @@ export class InputManager {
       else if (e.code === 'Digit2') this.cb.onSelectWeapon?.('IRS1M');
       else if (e.code === 'KeyR') this.cb.onToggleRadarRange();
       else if (e.code === 'KeyB') this.cb.onToggleRadarMode();
+      else if (e.code === 'KeyC') this.cb.onCycleMechRadarMode?.();
       else if (e.code === 'KeyN') this.cb.onToggleRadarMissiles();
       else if (e.code === 'KeyM') this.cb.onToggleMap();
       else if (e.code === 'KeyU') this.cb.onPressU();

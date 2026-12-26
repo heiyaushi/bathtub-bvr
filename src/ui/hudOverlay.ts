@@ -218,10 +218,18 @@ export class HudOverlay {
       const iHdg = lerpAngle(subject.prevHeading, subject.heading, alpha);
       const iPitch = lerp(subject.prevPitch, subject.pitch, alpha);
       const rCfg = getAircraftConfigById(subject.aircraftType).radar;
+      const isMechHud = rCfg.type === 'MECHANICAL';
+      const hudMechMode = isMechHud ? (subject.radarMode ?? 'MANUAL') : 'MANUAL';
       const halfAzRad = (rCfg.halfAzDeg * Math.PI) / 180;
       const halfElRad = (rCfg.halfElDeg * Math.PI) / 180;
-      const scanAz = rCfg.type === 'MECHANICAL' ? subject.radarScanAzRad || 0 : 0;
-      const scanEl = rCfg.type === 'MECHANICAL' ? subject.radarScanElRad || 0 : 0;
+      const scanAz = isMechHud ? subject.radarScanAzRad || 0 : 0;
+      const scanEl = isMechHud ? subject.radarScanElRad || 0 : 0;
+      const scanColor =
+        hudMechMode === 'STT'
+          ? 'rgba(251, 191, 36, 0.85)'
+          : hudMechMode === 'TWS_AUTO'
+          ? 'rgba(56, 242, 255, 0.78)'
+          : 'rgba(34, 255, 102, 0.72)';
       this.drawRadarScanBoundary(
         camera,
         sxOwn,
@@ -232,7 +240,8 @@ export class HudOverlay {
         halfAzRad,
         halfElRad,
         scanAz,
-        scanEl
+        scanEl,
+        scanColor
       );
     }
 
@@ -478,7 +487,13 @@ export class HudOverlay {
         sy: p.sy,
       });
 
-      const boxColor = tr.isMissile
+      const isSttBox =
+        isSelected &&
+        getAircraftConfigById(subject.aircraftType).radar.type === 'MECHANICAL' &&
+        subject.radarMode === 'STT';
+      const boxColor = isSttBox
+        ? '#fbbf24'
+        : tr.isMissile
         ? isSelected
           ? '#fde047'
           : '#fb923c'
@@ -565,8 +580,9 @@ export class HudOverlay {
       if (isSelected) {
         const vcSign = tr.closingSpeed >= 0 ? '+' : '';
         ctx.font = 'bold 10px monospace';
+        const sttSuffix = isSttBox ? '  [STT]' : '';
         this.drawTagText(
-          `ALT ${(tr.y / 1000).toFixed(1)}k  Vc ${vcSign}${Math.round(tr.closingSpeed)}`,
+          `ALT ${(tr.y / 1000).toFixed(1)}k  Vc ${vcSign}${Math.round(tr.closingSpeed)}${sttSuffix}`,
           tx,
           p.sy + 12,
           boxColor,
@@ -742,7 +758,8 @@ export class HudOverlay {
     halfAzRad: number,
     halfElRad: number,
     scanAz = 0,
-    scanEl = 0
+    scanEl = 0,
+    strokeColor = 'rgba(34, 255, 102, 0.72)'
   ): void {
     const ctx = this.ctx;
     const R = 30000;
@@ -814,8 +831,8 @@ export class HudOverlay {
         ctx.lineTo(segs[i + 2], segs[i + 3]);
       }
 
-      // Crisp fluorescent-green radar scan boundary line
-      ctx.strokeStyle = 'rgba(34, 255, 102, 0.72)';
+      // Crisp radar scan boundary line (green manual/AESA, cyan TWS-A, amber STT)
+      ctx.strokeStyle = strokeColor;
       ctx.lineWidth = 1.4;
       ctx.stroke();
       ctx.restore();

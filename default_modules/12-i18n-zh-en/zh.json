@@ -41,7 +41,7 @@
       "j": "<kbd>长按 J</kbd> 1.5s返航前线 / 短按切机场 / 0.5s取消",
       "shiftCtrl": "<kbd>Shift/Ctrl</kbd> 油门 / 减速",
       "r": "<kbd>R</kbd> 切换雷达量程",
-      "arrows": "<kbd>方向键 ↑↓←→</kbd> 战机二机械雷达手动调向",
+      "arrows": "<kbd>方向键 / C</kbd> 战机二机械雷达手动调向 / 切模式 (MAN→TWS-A→STT)",
       "tab": "<kbd>TAB</kbd> 按住查看记分板",
       "t": "<kbd>T</kbd> 观战模式切换观战队伍",
       "esc": "<kbd>ESC</kbd> 暂停菜单与性能设置"

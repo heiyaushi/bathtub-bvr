@@ -276,7 +276,8 @@ export function buildWikiSections(lang: Language): WikiSection[] {
                 ['<kbd>U</kbd>', '返回本机视角', '在返航或 AI 托管观战队友期间，立即切回自己的战机。'],
                 ['<kbd>J</kbd>', '返航（RTB）控制', `<strong>长按 ${RTB_HOLD_DURATION}s</strong> 启动返航（默认前往前线机场）；返航途中<strong>短按</strong>在前线/主机场间切换；<strong>长按 ${RTB_CANCEL_HOLD_DURATION}s</strong> 取消返航。`],
                 ['<kbd>M</kbd>', '战术地图', `打开/关闭 ${arenaKm}×${arenaKm} km 预烘焙地形战术图，显示己方、目视点亮敌机、机场与 SAM 圈。`],
-                ['<kbd>↑/↓/←/→</kbd>', '机械雷达指向', '驾驶 <strong>战机二</strong> 时手动偏转 50°×10° 机械扫描雷达天线方向（±50° 方位 / ±70° 俯仰）。'],
+                ['<kbd>↑/↓/←/→</kbd>', '机械雷达指向', '驾驶 <strong>战机二</strong> 时手动偏转 50°×10° 机械扫描雷达天线方向（±50° 方位 / ±70° 俯仰），并自动退出自动吸附/STT。'],
+                ['<kbd>C</kbd>', '机械雷达模式', '驾驶 <strong>战机二</strong> 时在 <code>MAN</code>（手动）→ <code>TWS-A</code>（自动吸附锁定目标，0.75s 刷新）→ <code>STT</code>（单目标硬锁，连续高频刷新、抗零陷更强但不扫其他目标）间切换。'],
                 ['<kbd>N</kbd>', '雷达扫弹开关', '开启后雷达同时扫描并允许锁定敌方来袭导弹，用于主动拦截反导。'],
                 ['<kbd>B</kbd>', '切换雷达显示模式', '在方形 <code>B-SCOPE</code>（默认）与扇形 <code>PPI</code> 之间实时切换。'],
                 ['<kbd>R</kbd>', '切换雷达量程', '在 <code>80 km</code> / <code>40 km</code> / <code>20 km</code> 三档之间循环。'],
@@ -300,7 +301,8 @@ export function buildWikiSections(lang: Language): WikiSection[] {
                 ['<kbd>U</kbd>', 'Return to own jet', 'While spectating an ally during RTB or AI control, jumps camera back to your own aircraft.'],
                 ['<kbd>J</kbd>', 'RTB autopilot', `<strong>Hold ${RTB_HOLD_DURATION}s</strong> to RTB to Forward Airfield; <strong>tap</strong> while RTB to toggle Forward/Main; <strong>hold ${RTB_CANCEL_HOLD_DURATION}s</strong> to cancel.`],
                 ['<kbd>M</kbd>', 'Tactical map', `Toggles the ${arenaKm}×${arenaKm} km terrain map showing allies, spotted enemies, airfields, and SAM rings.`],
-                ['<kbd>Arrow Keys</kbd>', 'Steer mech radar', 'When flying <strong>Fighter 2</strong>, manually slews the 50°×10° mechanical radar antenna (±50° Az / ±70° El).'],
+                ['<kbd>Arrow Keys</kbd>', 'Steer mech radar', 'When flying <strong>Fighter 2</strong>, manually slews the 50°×10° mechanical radar antenna (±50° Az / ±70° El) and exits auto-follow/STT.'],
+                ['<kbd>C</kbd>', 'Mech radar mode', 'When flying <strong>Fighter 2</strong>, cycles <code>MAN</code> (manual) → <code>TWS-A</code> (auto-follow locked target, 0.75s update) → <code>STT</code> (single-target hard lock, continuous refresh & stronger notch resistance, stops scanning other targets).'],
                 ['<kbd>N</kbd>', 'Missile radar scan', 'Lets radar detect and lock incoming enemy missiles for active anti-missile interception.'],
                 ['<kbd>B</kbd>', 'Radar display mode', 'Toggles live between square <code>B-SCOPE</code> (default) and polar fan <code>PPI</code>.'],
                 ['<kbd>R</kbd>', 'Radar range scale', 'Cycles between <code>80 km</code>, <code>40 km</code>, and <code>20 km</code>.'],
@@ -446,8 +448,8 @@ export function buildWikiSections(lang: Language): WikiSection[] {
           type: 'callout',
           tone: 'info',
           html: isZh
-            ? '<strong>战机二（Mod 19 / Mod 20 单发低多边形战机）</strong>：相比战机一，空重、气动阻力与最大升力各降低 <strong>10%</strong>（极速与能量保持更优），转向速度降低 <strong>15%</strong>，最多挂载 <strong>7 枚导弹</strong>（可选 5×主动-1D + 2×红外-1M），并换装 <strong>50°×10° 机械扫描雷达</strong>（最大探测距离一致，需用方向键手动调整扫描方向，目标刷新频率 <strong>0.75s/次</strong>）。'
-            : '<strong>Fighter 2 (Mod 19 / Mod 20 Low-Poly Single-Engine Fighter)</strong>: Compared to Fighter 1, reduces empty mass, aerodynamic drag, and max lift by <strong>10%</strong> each for superior supercruise and energy retention, lowers turn rate by <strong>15%</strong>, carries up to <strong>7 missiles</strong> (optional 5× ARM-1D + 2× IRS-1M), and equips a <strong>50°×10° mechanical scanning radar</strong> (same max range, steered manually via Arrow keys, refreshing tracks every <strong>0.75s</strong>).',
+            ? '<strong>战机二（Mod 19 / Mod 20 单发低多边形战机）</strong>：相比战机一，空重、气动阻力与最大升力各降低 <strong>10%</strong>（极速与能量保持更优），转向速度降低 <strong>15%</strong>，最多挂载 <strong>7 枚导弹</strong>（可选 5×主动-1D + 2×红外-1M），并换装 <strong>50°×10° 机械扫描雷达</strong>（支持 <kbd>C</kbd> 切换手动 / <code>TWS-A</code> 自动吸附 / <code>STT</code> 单目标硬锁；普通搜索刷新频率 <strong>0.75s/次</strong>，STT 为连续高频刷新）。'
+            : '<strong>Fighter 2 (Mod 19 / Mod 20 Low-Poly Single-Engine Fighter)</strong>: Compared to Fighter 1, reduces empty mass, aerodynamic drag, and max lift by <strong>10%</strong> each for superior supercruise and energy retention, lowers turn rate by <strong>15%</strong>, carries up to <strong>7 missiles</strong> (optional 5× ARM-1D + 2× IRS-1M), and equips a <strong>50°×10° mechanical scanning radar</strong> (press <kbd>C</kbd> to cycle Manual / <code>TWS-A</code> auto-follow / <code>STT</code> single-target hard lock; <strong>0.75s</strong> search updates, continuous updates in STT).',
         },
         {
           type: 'callout',

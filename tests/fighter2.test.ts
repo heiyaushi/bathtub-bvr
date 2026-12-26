@@ -5,11 +5,15 @@ import { createDefaultSettings, sanitizeAircraftType } from '../src/core/setting
 import { getAircraftConfigById, getAircraftModelById } from '../src/mods/registry';
 import { type FlightCallbacks, stepAircraftFlight } from '../src/sim/flightPhysics';
 import {
+  cycleMechanicalRadarMode,
+  cycleRadarTarget,
   evaluateRadarDetection,
   getRadarScanLimits,
+  setMechanicalRadarMode,
   slewMechanicalRadar,
   updateRadarsAndRWR,
 } from '../src/sim/radar';
+import { updateAI } from '../src/sim/ai';
 import { createDefaultCustomMatchConfig, SimulationWorld } from '../src/sim/world';
 
 describe('Fighter 2 (Mod 19 Config + Mod 20 Model) & GEMINI_NEON_F2', () => {
@@ -236,5 +240,177 @@ describe('Fighter 2 (Mod 19 Config + Mod 20 Model) & GEMINI_NEON_F2', () => {
     expect(
       redF2.every((a) => a.aircraftType === 'FIGHTER_2' && a.missilesLeft === 5 && a.irs1mLeft === 2)
     ).toBe(true);
+  });
+
+  it('supports TWS_AUTO auto-follow and STT dedicated single-target lock on mechanical radar', () => {
+    const world = new SimulationWorld();
+    for (let i = 3; i < world.aircraft.length; i++) {
+      world.aircraft[i].lifeState = 'DEAD';
+    }
+    const obs = world.aircraft[0];
+    const tgtA = world.aircraft[1];
+    const tgtB = world.aircraft[2];
+    obs.team = 0;
+    tgtA.team = 1;
+    tgtB.team = 1;
+    obs.aircraftType = 'FIGHTER_2';
+    tgtA.aircraftType = 'FIGHTER_1';
+    tgtB.aircraftType = 'FIGHTER_1';
+    obs.lifeState = 'ALIVE';
+    tgtA.lifeState = 'ALIVE';
+    tgtB.lifeState = 'ALIVE';
+    obs.rtbState = 'NONE';
+    tgtA.rtbState = 'NONE';
+    tgtB.rtbState = 'NONE';
+
+    obs.pos = { x: 0, y: 6500, z: 0 };
+    obs.heading = 0;
+    obs.pitch = 0;
+    obs.vel = { x: 0, y: 0, z: -450 };
+    obs.speed = 450;
+    obs.radarScanAzRad = 0;
+    obs.radarScanElRad = 0;
+    obs.radarUpdateTimer = 0.75;
+    obs.radarMode = 'MANUAL';
+    obs.tracks = [];
+    obs.selectedTargetId = -1;
+    obs.selectedTargetIsMissile = false;
+
+    // Cycle with no tracks skips STT (MANUAL -> TWS_AUTO -> MANUAL)
+    expect(cycleMechanicalRadarMode(obs)).toBe('TWS_AUTO');
+    expect(cycleMechanicalRadarMode(obs)).toBe('MANUAL');
+
+    // Place tgtA dead ahead at 30 km, tgtB off-axis at +12° and 35 km
+    tgtA.pos = { x: 0, y: 6500, z: -30000 };
+    tgtA.vel = { x: 0, y: 0, z: 450 };
+    tgtA.speed = 450;
+    tgtB.pos = { x: Math.sin((12 * Math.PI) / 180) * 35000, y: 6500, z: -Math.cos((12 * Math.PI) / 180) * 35000 };
+    tgtB.vel = { x: 0, y: 0, z: 450 };
+    tgtB.speed = 450;
+
+    const noopChaff = () => {};
+    updateRadarsAndRWR([obs, tgtA, tgtB], [], 0.1, 0.1, noopChaff, false);
+    expect(obs.tracks.length).toBe(2);
+    expect(obs.selectedTargetId).toBe(tgtA.id);
+
+    // Cycle through TWS_AUTO -> STT once a track is locked
+    expect(cycleMechanicalRadarMode(obs)).toBe('TWS_AUTO');
+    expect(cycleMechanicalRadarMode(obs)).toBe('STT');
+    expect(obs.radarMode).toBe('STT');
+
+    // In STT: tgtA updates CONTINUOUSLY every 0.1s (sampleAge === 0), emits isSttLock on RWR,
+    // while tgtB is NOT refreshed (memoryTimer grows)
+    tgtA.pos.z = -29500;
+    tgtB.pos.z = -34000;
+    updateRadarsAndRWR([obs, tgtA, tgtB], [], 0.2, 0.1, noopChaff, false);
+    const trA = obs.tracks.find((t) => t.targetId === tgtA.id)!;
+    const trB = obs.tracks.find((t) => t.targetId === tgtB.id)!;
+    expect(trA.z).toBeCloseTo(-29500, 1);
+    expect(trA.sampleAge).toBe(0);
+    expect(trB.memoryTimer).toBeGreaterThan(0);
+    const rwrOnA = tgtA.rwrContacts.find((c) => c.sourceId === obs.id);
+    expect(rwrOnA?.isRadarLock).toBe(true);
+    expect(rwrOnA?.isSttLock).toBe(true);
+
+    // STT notch gate is 30% tighter than TWS (look-down gate 48 m/s -> 33.6 m/s)
+    tgtA.vel = { x: 400, y: 0, z: 40 }; // radial speed = 40 m/s
+    tgtA.speed = Math.hypot(400, 40);
+    expect(evaluateRadarDetection(obs, tgtA, false).notched).toBe(true);
+    expect(evaluateRadarDetection(obs, tgtA, true).notched).toBe(false);
+
+    // Cycling target via Q/E drops STT cleanly back to TWS_AUTO
+    cycleRadarTarget(obs, 1);
+    expect(obs.radarMode).toBe('TWS_AUTO');
+    expect(obs.selectedTargetId).toBe(tgtB.id);
+
+    // TWS_AUTO auto-slews the mechanical dish toward the selected target (tgtB at +12°)
+    obs.radarScanAzRad = 0;
+    setMechanicalRadarMode(obs, 'TWS_AUTO');
+    updateRadarsAndRWR([obs, tgtA, tgtB], [], 0.3, 0.1, noopChaff, false);
+    expect(obs.radarScanAzRad).toBeGreaterThan(0.05);
+
+    // Destroying the STT target drops back to TWS_AUTO automatically
+    obs.selectedTargetId = tgtA.id;
+    obs.radarMode = 'STT';
+    tgtA.lifeState = 'DEAD';
+    updateRadarsAndRWR([obs, tgtA, tgtB], [], 0.4, 0.1, noopChaff, false);
+    expect(obs.radarMode).toBe('TWS_AUTO');
+  });
+
+  it('adapts GEMINI_NEON_F2 to use STT selectively and gives other built-in NPCs TWS_AUTO fallback on Fighter 2', () => {
+    const world = new SimulationWorld();
+    const blueF2 = world.aircraft[0];
+    const blueFallback = world.aircraft[1];
+    const red = world.aircraft[16];
+    for (const ac of world.aircraft) {
+      ac.lifeState = 'DEAD';
+    }
+    for (const ac of [blueF2, blueFallback, red]) {
+      ac.lifeState = 'ALIVE';
+      ac.rtbState = 'NONE';
+      ac.pos = { x: 0, y: 7000, z: 0 };
+      ac.vel = { x: 0, y: 0, z: -500 };
+      ac.speed = 500;
+      ac.heading = 0;
+      ac.pitch = 0;
+      ac.airframeHp = 100;
+      ac.engineHp = 100;
+      ac.missilesLeft = 7;
+      ac.irs1mLeft = 0;
+      ac.rwrContacts = [];
+      ac.hasMissileWarning = false;
+      ac.hasSamWarning = false;
+    }
+
+    blueF2.isPlayer = false;
+    blueF2.strategy = 'GEMINI_NEON_F2';
+    blueF2.aircraftType = 'FIGHTER_2';
+    blueF2.radarMode = 'MANUAL';
+
+    blueFallback.isPlayer = false;
+    blueFallback.strategy = 'DS41F1214';
+    blueFallback.aircraftType = 'FIGHTER_2';
+    blueFallback.radarMode = 'MANUAL';
+
+    red.team = 1;
+    red.pos = { x: 0, y: 7000, z: -16000 };
+    red.vel = { x: 0, y: 0, z: 500 };
+    red.heading = Math.PI;
+
+    // Seed live tracks within 16 km (close duel -> GEMINI_NEON_F2 engages STT; DS41F1214 falls back to TWS_AUTO)
+    blueF2.tracks = [
+      {
+        targetId: red.id,
+        isMissile: false,
+        x: red.pos.x,
+        y: red.pos.y,
+        z: red.pos.z,
+        vx: red.vel.x,
+        vy: red.vel.y,
+        vz: red.vel.z,
+        dist: 16000,
+        closingSpeed: 1000,
+        azRad: 0,
+        elRad: 0,
+        notchTimer: 0,
+        memoryTimer: 0,
+        lastSeenTime: 0,
+        sampleAge: 0,
+      },
+    ];
+    blueF2.selectedTargetId = red.id;
+    blueF2.selectedTargetIsMissile = false;
+
+    blueFallback.tracks = [{ ...blueF2.tracks[0] }];
+    blueFallback.selectedTargetId = red.id;
+    blueFallback.selectedTargetIsMissile = false;
+
+    // Tick indices 0 and 1 hit aircraft[0] and aircraft[1] (STRIDE=4 for <=32 jets)
+    const noopFire = () => false;
+    updateAI(world.aircraft, [], world.airfields, 0, SIM_DT * 4, noopFire, false);
+    updateAI(world.aircraft, [], world.airfields, 1, SIM_DT * 4, noopFire, false);
+
+    expect(blueF2.radarMode).toBe('STT');
+    expect(blueFallback.radarMode).toBe('TWS_AUTO');
   });
 });

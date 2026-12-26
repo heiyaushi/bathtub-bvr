@@ -1,10 +1,15 @@
 import { clamp, wrapAngle } from '../core/math';
-import type { Aircraft, Missile, RadarTrack } from '../core/types';
+import type { Aircraft, MechanicalRadarMode, Missile, RadarTrack } from '../core/types';
 import {
   getActiveAiStrategies,
   getAircraftConfigById,
   getActiveIrs1mConfig,
 } from '../mods/registry';
+
+export const MECH_RADAR_AZ_SLEW_RATE = (65 * Math.PI) / 180; // 65 deg/s
+export const MECH_RADAR_EL_SLEW_RATE = (45 * Math.PI) / 180; // 45 deg/s
+export const STT_NOTCH_GATE_MULT = 0.70;     // 30% tighter Doppler notch gate in STT
+export const STT_NOTCH_BREAK_MULT = 1.50;    // 50% longer notch hold before breaking STT lock
 
 export interface MechanicalRadarLimits {
   isMechanical: boolean;
@@ -62,12 +67,91 @@ export interface RadarDetectionResult {
   notched: boolean;
 }
 
+export function getMechanicalRadarMode(
+  ac: Pick<Aircraft, 'aircraftType' | 'radarMode'>
+): MechanicalRadarMode {
+  if (getAircraftConfigById(ac.aircraftType).radar.type !== 'MECHANICAL') {
+    return 'MANUAL';
+  }
+  return ac.radarMode ?? 'MANUAL';
+}
+
+export function setMechanicalRadarMode(
+  ac: Aircraft,
+  mode: MechanicalRadarMode
+): MechanicalRadarMode {
+  const lim = getRadarScanLimits(ac);
+  if (!lim.isMechanical) {
+    ac.radarMode = 'MANUAL';
+    return 'MANUAL';
+  }
+  if (mode === 'STT') {
+    const hasSelectedTrack = ac.tracks.some(
+      (tr) => tr.targetId === ac.selectedTargetId && tr.isMissile === ac.selectedTargetIsMissile
+    );
+    if (!hasSelectedTrack) {
+      ac.radarMode = 'TWS_AUTO';
+      return 'TWS_AUTO';
+    }
+  }
+  ac.radarMode = mode;
+  return mode;
+}
+
 /**
- * Evaluate whether `observer`'s 150°x150° AESA Pulse-Doppler radar can detect `target`.
+ * Cycle mechanical radar mode: MANUAL -> TWS_AUTO -> STT (if target locked) -> MANUAL.
+ */
+export function cycleMechanicalRadarMode(ac: Aircraft): MechanicalRadarMode {
+  const lim = getRadarScanLimits(ac);
+  if (!lim.isMechanical) {
+    ac.radarMode = 'MANUAL';
+    return 'MANUAL';
+  }
+  const cur = ac.radarMode ?? 'MANUAL';
+  if (cur === 'MANUAL') {
+    return setMechanicalRadarMode(ac, 'TWS_AUTO');
+  }
+  if (cur === 'TWS_AUTO') {
+    const hasSelectedTrack = ac.tracks.some(
+      (tr) => tr.targetId === ac.selectedTargetId && tr.isMissile === ac.selectedTargetIsMissile
+    );
+    return setMechanicalRadarMode(ac, hasSelectedTrack ? 'STT' : 'MANUAL');
+  }
+  return setMechanicalRadarMode(ac, 'MANUAL');
+}
+
+/**
+ * Slew a mechanical radar antenna toward a target relative (azRad, elRad) at finite dish slew speed.
+ */
+export function slewMechanicalRadarToward(
+  ac: Aircraft,
+  desiredAzRad: number,
+  desiredElRad: number,
+  dt: number
+): void {
+  const lim = getRadarScanLimits(ac);
+  if (!lim.isMechanical) {
+    ac.radarScanAzRad = 0;
+    ac.radarScanElRad = 0;
+    return;
+  }
+  const tgtAz = clamp(desiredAzRad, -lim.maxScanAzRad, lim.maxScanAzRad);
+  const tgtEl = clamp(desiredElRad, -lim.maxScanElRad, lim.maxScanElRad);
+  const curAz = ac.radarScanAzRad || 0;
+  const curEl = ac.radarScanElRad || 0;
+  const maxStepAz = MECH_RADAR_AZ_SLEW_RATE * Math.max(0.016, dt);
+  const maxStepEl = MECH_RADAR_EL_SLEW_RATE * Math.max(0.016, dt);
+  ac.radarScanAzRad = clamp(curAz + clamp(tgtAz - curAz, -maxStepAz, maxStepAz), -lim.maxScanAzRad, lim.maxScanAzRad);
+  ac.radarScanElRad = clamp(curEl + clamp(tgtEl - curEl, -maxStepEl, maxStepEl), -lim.maxScanElRad, lim.maxScanElRad);
+}
+
+/**
+ * Evaluate whether `observer`'s AESA or Mechanical Pulse-Doppler radar can detect `target`.
  */
 export function evaluateRadarDetection(
   observer: Aircraft,
-  target: Aircraft
+  target: Aircraft,
+  isSttLock = false
 ): RadarDetectionResult {
   const rCfg = getAircraftConfigById(observer.aircraftType).radar;
   const halfAzRad = (rCfg.halfAzDeg * Math.PI) / 180;
@@ -132,6 +216,9 @@ export function evaluateRadarDetection(
   if (target.chaffActiveTimer > 0) {
     notchGate += rCfg.notchChaffBonus;
   }
+  if (isSttLock) {
+    notchGate *= STT_NOTCH_GATE_MULT;
+  }
 
   // Runway rollout targets within GMTI range remain trackable
   const isRunwayTarget = target.rtbState === 'ROLLOUT' && dist < rCfg.runwayGmtiRange;
@@ -149,7 +236,8 @@ export function evaluateRadarDetection(
  */
 export function evaluateMissileRadarDetection(
   observer: Aircraft,
-  msl: Missile
+  msl: Missile,
+  isSttLock = false
 ): RadarDetectionResult {
   const rCfg = getAircraftConfigById(observer.aircraftType).radar;
   const halfAzRad = (rCfg.halfAzDeg * Math.PI) / 180;
@@ -203,8 +291,11 @@ export function evaluateMissileRadarDetection(
   }
 
   const lookUpBlend = clamp((worldEl - 0.05) / 0.22, 0, 1);
-  const notchGate =
+  let notchGate =
     rCfg.notchSpeedDown * (1 - lookUpBlend) + rCfg.notchSpeedUp * lookUpBlend;
+  if (isSttLock) {
+    notchGate *= STT_NOTCH_GATE_MULT;
+  }
   const notched = Math.abs(targetRadialGroundVel) < notchGate;
 
   if (notched) {
@@ -250,7 +341,48 @@ export function updateRadarsAndRWR(
 
     const obsJetCfg = getAircraftConfigById(obs.aircraftType);
     const rCfg = obsJetCfg.radar;
+    const isMech = rCfg.type === 'MECHANICAL';
     const updateInterval = rCfg.updateInterval ?? 0;
+
+    let radarMode: MechanicalRadarMode = isMech ? (obs.radarMode ?? 'MANUAL') : 'MANUAL';
+    const tracks = obs.tracks;
+
+    // Validate STT lock target exists; drop back to TWS_AUTO immediately if lost
+    let sttTrack: RadarTrack | null = null;
+    if (isMech && radarMode === 'STT') {
+      for (let t = 0; t < tracks.length; t++) {
+        if (
+          tracks[t].targetId === obs.selectedTargetId &&
+          tracks[t].isMissile === obs.selectedTargetIsMissile
+        ) {
+          sttTrack = tracks[t];
+          break;
+        }
+      }
+      if (!sttTrack) {
+        radarMode = 'TWS_AUTO';
+        obs.radarMode = 'TWS_AUTO';
+      }
+    }
+
+    // Auto-slave mechanical dish toward selected primary target in TWS_AUTO / STT modes
+    if (isMech && (radarMode === 'TWS_AUTO' || radarMode === 'STT')) {
+      let followTrack = sttTrack;
+      if (!followTrack && obs.selectedTargetId >= 0) {
+        for (let t = 0; t < tracks.length; t++) {
+          if (
+            tracks[t].targetId === obs.selectedTargetId &&
+            tracks[t].isMissile === obs.selectedTargetIsMissile
+          ) {
+            followTrack = tracks[t];
+            break;
+          }
+        }
+      }
+      if (followTrack) {
+        slewMechanicalRadarToward(obs, followTrack.azRad, followTrack.elRad, dt);
+      }
+    }
 
     const moddedStrat = activeStrategies.get(obs.strategy);
     const shouldScanMissiles = obs.isPlayer
@@ -259,9 +391,15 @@ export function updateRadarsAndRWR(
       ? moddedStrat.scansMissiles
       : obs.strategy === 'MISSILE_INTERCEPTOR';
 
+    const isSttActive = isMech && radarMode === 'STT' && sttTrack !== null;
     let scanDue = true;
     let scanDt = dt;
-    if (updateInterval > 0) {
+    if (isSttActive) {
+      // Dedicated STT beam tracks continuously every tick with zero 0.75s sweep latency
+      scanDue = true;
+      scanDt = dt;
+      obs.radarUpdateTimer = 0;
+    } else if (updateInterval > 0) {
       obs.radarUpdateTimer = (obs.radarUpdateTimer ?? 0) + dt;
       if (obs.radarUpdateTimer >= updateInterval - 1e-6) {
         scanDue = true;
@@ -277,12 +415,67 @@ export function updateRadarsAndRWR(
       obs.radarUpdateTimer = 0;
     }
 
-    const tracks = obs.tracks;
     if (scanDue) {
       for (let t = tracks.length - 1; t >= 0; t--) {
         tracks[t].memoryTimer += scanDt;
       }
 
+      if (isSttActive && sttTrack) {
+        // Dedicated STT: ONLY evaluate the single primary locked target (no other targets scanned)
+        const tr = sttTrack;
+        if (tr.isMissile) {
+          const msl = missiles[tr.targetId];
+          if (shouldScanMissiles && msl && msl.active && msl.team !== obs.team) {
+            const res = evaluateMissileRadarDetection(obs, msl, true);
+            if (res.detected) {
+              tr.x = msl.pos.x;
+              tr.y = msl.pos.y;
+              tr.z = msl.pos.z;
+              tr.vx = msl.vel.x;
+              tr.vy = msl.vel.y;
+              tr.vz = msl.vel.z;
+              tr.dist = res.dist;
+              tr.closingSpeed = res.closingSpeed;
+              tr.azRad = res.azRad;
+              tr.elRad = res.elRad;
+              tr.notchTimer = 0;
+              tr.memoryTimer = 0;
+              tr.lastSeenTime = simTime;
+              tr.sampleAge = 0;
+            }
+          }
+        } else {
+          const tgt = aircraft[tr.targetId];
+          if (tgt && tgt.team !== obs.team && tgt.lifeState === 'ALIVE' && tgt.rtbState !== 'REARMING') {
+            const res = evaluateRadarDetection(obs, tgt, true);
+            let trackMaintainedThroughNotch = false;
+            if (!res.detected && res.notched && tr.memoryTimer <= scanDt * 1.5) {
+              tr.notchTimer += scanDt;
+              if (tr.notchTimer < rCfg.notchBreakDuration * STT_NOTCH_BREAK_MULT) {
+                trackMaintainedThroughNotch = true;
+              }
+            }
+            if (res.detected || trackMaintainedThroughNotch) {
+              tr.x = tgt.pos.x;
+              tr.y = tgt.pos.y;
+              tr.z = tgt.pos.z;
+              tr.vx = tgt.vel.x;
+              tr.vy = tgt.vel.y;
+              tr.vz = tgt.vel.z;
+              tr.dist = res.dist;
+              tr.closingSpeed = res.closingSpeed;
+              tr.azRad = res.azRad;
+              tr.elRad = res.elRad;
+              if (res.detected) {
+                tr.notchTimer = Math.max(0, tr.notchTimer - scanDt * 2.5);
+              }
+              tr.memoryTimer = 0;
+              tr.lastSeenTime = simTime;
+              tr.sampleAge = 0;
+            }
+          }
+        }
+      } else {
       // 1a. Scan enemy aircraft
       for (let j = 0; j < count; j++) {
         const tgt = aircraft[j];
@@ -402,6 +595,7 @@ export function updateRadarsAndRWR(
           }
         }
       }
+      }
     } else {
       // Between discrete mechanical radar sweeps: advance sampleAge on live tracks,
       // and advance memoryTimer only on tracks already coasting in memory.
@@ -478,6 +672,11 @@ export function updateRadarsAndRWR(
       }
     }
     if (!hasSelected) {
+      if (isMech && radarMode === 'STT') {
+        // STT target was lost/destroyed/pruned -> drop cleanly back to TWS_AUTO
+        radarMode = 'TWS_AUTO';
+        obs.radarMode = 'TWS_AUTO';
+      }
       if (tracks.length > 0) {
         // Prefer closest aircraft track when auto-selecting; fallback to missile if only missiles tracked
         let bestIdx = 0;
@@ -508,6 +707,7 @@ export function updateRadarsAndRWR(
         Math.atan2(obs.pos.x - tgt.pos.x, -(obs.pos.z - tgt.pos.z)) - tgt.heading
       );
       const isRadarLock = !obs.selectedTargetIsMissile && obs.selectedTargetId === tgt.id;
+      const isSttLock = isRadarLock && isMech && radarMode === 'STT';
       tgt.rwrContacts.push({
         sourceId: obs.id,
         type: 'SEARCH',
@@ -515,6 +715,7 @@ export function updateRadarsAndRWR(
         dist: tr.dist,
         signalStrength: clamp(1 - tr.dist / rCfg.maxRange, 0.15, 1),
         isRadarLock,
+        isSttLock: isSttLock || undefined,
       });
     }
   }
@@ -619,6 +820,12 @@ export function cycleRadarTarget(ac: Aircraft, dir: -1 | 1): void {
     }
   }
   const nextIdx = idx === -1 ? 0 : (idx + dir + n) % n;
+  const changed =
+    ac.tracks[nextIdx].targetId !== ac.selectedTargetId ||
+    ac.tracks[nextIdx].isMissile !== ac.selectedTargetIsMissile;
   ac.selectedTargetId = ac.tracks[nextIdx].targetId;
   ac.selectedTargetIsMissile = ac.tracks[nextIdx].isMissile;
+  if (changed && ac.radarMode === 'STT') {
+    ac.radarMode = 'TWS_AUTO';
+  }
 }

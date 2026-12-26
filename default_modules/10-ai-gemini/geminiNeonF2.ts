@@ -906,6 +906,7 @@ export function stepGeminiNeonF2AI(
     }
     engageRTB(ac, fwdThreatened ? 'MAIN' : 'FORWARD');
     ac.throttle = computeSafeThrottle(false);
+    ac.radarMode = 'MANUAL';
     steerMechanicalDish(ac, 0, -ac.pitch, dt);
     return;
   }
@@ -925,6 +926,7 @@ export function stepGeminiNeonF2AI(
     const p = clamp(Math.atan2(dy, horiz), -0.44, 0.40);
     commandPitchWithGLimit(ac, agl < 420 ? Math.max(p, 0.14) : p, 3.4, agl, aeroMaxG);
     ac.throttle = computeSafeThrottle(true);
+    ac.radarMode = 'TWS_AUTO';
     steerMechanicalDish(ac, activeSnapTrack.azRad, activeSnapTrack.elRad, dt);
     return;
   }
@@ -956,6 +958,7 @@ export function stepGeminiNeonF2AI(
     const safePitch = agl < 650 ? Math.max(notchPitch, ac.ias < 340 ? 0.16 : 0.30) : notchPitch;
     commandPitchWithGLimit(ac, safePitch, agl < 750 ? 3.5 : 2.4, agl, aeroMaxG);
     ac.throttle = computeSafeThrottle(true);
+    ac.radarMode = 'MANUAL';
     updateDishDuringDefense();
     return;
   }
@@ -1047,9 +1050,13 @@ export function stepGeminiNeonF2AI(
     commandPitchWithGLimit(ac, pitch, agl < 750 ? 3.2 : 2.2, agl, aeroMaxG);
     ac.throttle = computeSafeThrottle(false);
     if (microTr) {
+      ac.selectedTargetId = microTr.targetId;
+      ac.selectedTargetIsMissile = false;
+      ac.radarMode = 'TWS_AUTO';
       const pred = predictTrackAnglesForDish(ac, microTr);
       steerMechanicalDish(ac, pred.az, pred.el, dt);
     } else {
+      ac.radarMode = 'MANUAL';
       updateDishDuringDefense();
     }
     return;
@@ -1333,7 +1340,7 @@ export function stepGeminiNeonF2AI(
   );
   ac.throttle = computeSafeThrottle(false);
 
-  // 11. Active Mechanical Radar Dish Steering (Datalink-First + Kinematic Prediction!)
+  // 11. Active Mechanical Radar Dish Steering (TWS_AUTO + selective STT for datalink/notch/close duels)
   if (RADAR_IS_MECHANICAL) {
     const priorityTrack =
       ownGuidedDatalinkTargetId >= 0 && bestDatalinkTrack
@@ -1341,16 +1348,30 @@ export function stepGeminiNeonF2AI(
         : bestSteerTrack ?? bestDatalinkTrack;
 
     if (priorityTrack) {
+      const isActiveDatalink =
+        ownGuidedDatalinkTargetId >= 0 && priorityTrack.targetId === ownGuidedDatalinkTargetId;
+      const wantsStt =
+        priorityTrack.memoryTimer <= 0.75 &&
+        ((isActiveDatalink && (priorityTrack.dist < 30000 || priorityTrack.notchTimer > 0.2)) ||
+          (priorityTrack.dist < 18500 && activeThreats === 0 && ac.missilesLeft > 0) ||
+          (priorityTrack.notchTimer > 0.25 && priorityTrack.dist < 32000));
+
+      ac.selectedTargetId = priorityTrack.targetId;
+      ac.selectedTargetIsMissile = false;
+      ac.radarMode = wantsStt ? 'STT' : 'TWS_AUTO';
       const pred = predictTrackAnglesForDish(ac, priorityTrack);
       steerMechanicalDish(ac, pred.az, pred.el, dt);
     } else if (hasFallbackEnemy) {
+      ac.radarMode = 'MANUAL';
       const relAz = wrapAngle(fallbackWorldHdg - ac.heading);
       steerMechanicalDish(ac, relAz, fallbackElRad, dt);
     } else if (hasFrontSearch) {
+      ac.radarMode = 'MANUAL';
       const barStep = Math.floor(ac.aiTimer / 0.85) % 3;
       const barOffset = (barStep - 1) * 0.075;
       steerMechanicalDish(ac, nearestFrontSearchBearing, -ac.pitch + barOffset, dt);
     } else {
+      ac.radarMode = 'MANUAL';
       const azSweep = Math.sin(ac.aiTimer * 0.55 + ac.id) * 0.55;
       const barStep = Math.floor(ac.aiTimer / 0.9) % 3;
       const barOffset = (barStep - 1) * 0.075;

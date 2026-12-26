@@ -498,6 +498,7 @@ export function respawnAtAirfield(ac: Aircraft, airfield: Airfield): void {
   ac.radarScanAzRad = 0;
   ac.radarScanElRad = 0;
   ac.radarUpdateTimer = jet.radar.updateInterval ?? 0;
+  ac.radarMode = jet.radar.type === 'MECHANICAL' && !ac.isPlayer ? 'TWS_AUTO' : 'MANUAL';
   ac.aiFiredTargets.clear();
   ac.aiPhase = 'CLIMB_BVR';
   ac.aiNotchCommitTimer = 0;

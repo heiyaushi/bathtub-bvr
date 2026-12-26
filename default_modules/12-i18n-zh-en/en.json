@@ -41,7 +41,7 @@
       "j": "<kbd>Hold J</kbd> 1.5s RTB forward / Tap toggle / 0.5s cancel",
       "shiftCtrl": "<kbd>Shift/Ctrl</kbd> Throttle / Brake",
       "r": "<kbd>R</kbd> Cycle radar range",
-      "arrows": "<kbd>Arrow Keys ↑↓←→</kbd> Slew Fighter 2 mechanical radar",
+      "arrows": "<kbd>Arrows / C</kbd> Slew mech radar / Cycle mode (MAN→TWS-A→STT)",
       "tab": "<kbd>TAB</kbd> Hold for scoreboard",
       "t": "<kbd>T</kbd> Switch spectated team",
       "esc": "<kbd>ESC</kbd> Pause menu & settings"

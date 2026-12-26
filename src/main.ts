@@ -36,7 +36,13 @@ import { SceneManager } from './render/sceneManager';
 import { TrailSystem } from './render/trailSystem';
 import { cancelRTB, engageRTB, toggleRTBAirfield } from './sim/flightPhysics';
 import { canIrs1mSeekerLockTarget } from './sim/missilePhysics';
-import { cycleRadarTarget, slewMechanicalRadar } from './sim/radar';
+import {
+  cycleMechanicalRadarMode,
+  cycleRadarTarget,
+  MECH_RADAR_AZ_SLEW_RATE,
+  MECH_RADAR_EL_SLEW_RATE,
+  slewMechanicalRadar,
+} from './sim/radar';
 import { SimulationWorld } from './sim/world';
 import { TacticalAudio } from './ui/audio';
 import { AiOrderMenuUI } from './ui/aiOrderMenu';
@@ -238,6 +244,16 @@ class MissileRushApp {
         this.world.settings.radarTrackMissiles = !this.world.settings.radarTrackMissiles;
         this.radarUi.setTrackMissiles(this.world.settings.radarTrackMissiles);
         saveSettings(this.world.settings);
+        this.audio.playTargetSwitch();
+      },
+      onCycleMechRadarMode: () => {
+        if (!this.started || this.paused || this.world.spectatorMode) return;
+        const p = this.world.getPlayer();
+        if (p.lifeState !== 'ALIVE' || this.world.playerAiControl || this.world.isSpectatingTeammate()) {
+          return;
+        }
+        if (getAircraftConfigById(p.aircraftType).radar.type !== 'MECHANICAL') return;
+        cycleMechanicalRadarMode(p);
         this.audio.playTargetSwitch();
       },
       onToggleMap: () => {
@@ -860,6 +876,9 @@ class MissileRushApp {
       ) {
         p.selectedTargetId = hit.targetId;
         p.selectedTargetIsMissile = hit.isMissile;
+        if (p.radarMode === 'STT') {
+          p.radarMode = 'TWS_AUTO';
+        }
         this.audio.playTargetSwitch();
       }
     }
@@ -1032,13 +1051,19 @@ class MissileRushApp {
         }
 
         // Manual mechanical scanning radar steering via Arrow keys (Fighter 2: 50°×10° dish)
+        // Pressing any Arrow key exits TWS_AUTO / STT back into MANUAL mode.
         if (getAircraftConfigById(p.aircraftType).radar.type === 'MECHANICAL') {
           const azDir = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
           const elDir = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0);
           if (azDir !== 0 || elDir !== 0) {
-            const azSlewRate = (65 * Math.PI) / 180; // 65 deg/s
-            const elSlewRate = (45 * Math.PI) / 180; // 45 deg/s
-            slewMechanicalRadar(p, azDir * azSlewRate * dt, elDir * elSlewRate * dt);
+            if (p.radarMode !== 'MANUAL') {
+              p.radarMode = 'MANUAL';
+            }
+            slewMechanicalRadar(
+              p,
+              azDir * MECH_RADAR_AZ_SLEW_RATE * dt,
+              elDir * MECH_RADAR_EL_SLEW_RATE * dt
+            );
           }
         }
       }

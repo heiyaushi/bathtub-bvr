@@ -743,6 +743,8 @@ export class SimulationWorld {
           radarScanAzRad: 0,
           radarScanElRad: 0,
           radarUpdateTimer: jetCfg.radar.updateInterval ?? 0,
+          radarMode:
+            jetCfg.radar.type === 'MECHANICAL' && !isPlayer ? 'TWS_AUTO' : 'MANUAL',
           rwrContacts: [],
           hasMissileWarning: false,
           hasSamWarning: false,

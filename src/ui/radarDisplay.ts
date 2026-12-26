@@ -125,6 +125,9 @@ export class RadarDisplay {
     const halfElRad = (rCfg.halfElDeg * Math.PI) / 180;
     const scanAz = isMech ? subject.radarScanAzRad || 0 : 0;
     const scanEl = isMech ? subject.radarScanElRad || 0 : 0;
+    const mechMode = isMech ? (subject.radarMode ?? 'MANUAL') : 'MANUAL';
+    const isStt = isMech && mechMode === 'STT';
+    const isTwsAuto = isMech && mechMode === 'TWS_AUTO';
 
     ctx.clearRect(0, 0, w, h);
 
@@ -152,11 +155,19 @@ export class RadarDisplay {
       sweepRight = midX + azMaxNorm * (plotW * 0.5);
 
       // Highlighted active 50° mechanical scan sector
-      ctx.fillStyle = 'rgba(12, 48, 24, 0.45)';
+      ctx.fillStyle = isStt
+        ? 'rgba(66, 46, 8, 0.34)'
+        : isTwsAuto
+        ? 'rgba(8, 44, 52, 0.44)'
+        : 'rgba(12, 48, 24, 0.45)';
       ctx.fillRect(sweepLeft, top, Math.max(2, sweepRight - sweepLeft), plotH);
 
-      // Bright green vertical boundary lines of the active mechanical scan sector
-      ctx.strokeStyle = 'rgba(57, 255, 136, 0.85)';
+      // Vertical boundary lines of the active mechanical scan sector
+      ctx.strokeStyle = isStt
+        ? 'rgba(251, 191, 36, 0.85)'
+        : isTwsAuto
+        ? 'rgba(56, 242, 255, 0.85)'
+        : 'rgba(57, 255, 136, 0.85)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(sweepLeft, top);
@@ -469,8 +480,20 @@ export class RadarDisplay {
       }
 
       if (isSelected) {
-        ctx.strokeStyle = tr.isMissile ? '#fde047' : '#55ff99';
-        ctx.lineWidth = 1.8;
+        if (isStt) {
+          // Dedicated STT lock beam line from bottom center to locked target
+          ctx.save();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(midX, bottom);
+          ctx.lineTo(p.px, p.py);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.strokeStyle = isStt ? '#fbbf24' : tr.isMissile ? '#fde047' : isTwsAuto ? '#38f2ff' : '#55ff99';
+        ctx.lineWidth = isStt ? 2.2 : 1.8;
         ctx.beginPath();
         ctx.moveTo(p.px - 9, p.py - 7);
         ctx.lineTo(p.px - 9, p.py + 7);
@@ -494,7 +517,12 @@ export class RadarDisplay {
       const elD = Math.round(scanEl * RAD2DEG);
       const azS = `${azD >= 0 ? '+' : ''}${azD}°`;
       const elS = `${elD >= 0 ? '+' : ''}${elD}°`;
-      this.drawPillText(`MECH ${azS}/${elS} · ${subject.tracks.length}`, midX, 14, '#7dffb3', 'center');
+      const modeTag = isStt ? 'STT LOCK' : isTwsAuto ? 'TWS-A' : 'MAN';
+      const modeColor = isStt ? '#fbbf24' : isTwsAuto ? '#38f2ff' : '#7dffb3';
+      const headerTxt = isStt
+        ? `${modeTag} [C]`
+        : `${modeTag} ${azS}/${elS} · ${subject.tracks.length} [C]`;
+      this.drawPillText(headerTxt, midX, 14, modeColor, 'center');
     } else {
       this.drawPillText(`TWS ${subject.tracks.length}  ▲${cmdDeg.toString().padStart(3, '0')}°`, midX, 14, '#facc15', 'center');
     }
@@ -535,6 +563,9 @@ export class RadarDisplay {
     const halfElRad = (rCfg.halfElDeg * Math.PI) / 180;
     const scanAz = isMech ? subject.radarScanAzRad || 0 : 0;
     const scanEl = isMech ? subject.radarScanElRad || 0 : 0;
+    const mechModePpi = isMech ? (subject.radarMode ?? 'MANUAL') : 'MANUAL';
+    const isSttPpi = isMech && mechModePpi === 'STT';
+    const isTwsAutoPpi = isMech && mechModePpi === 'TWS_AUTO';
 
     ctx.clearRect(0, 0, w, h);
 
@@ -569,9 +600,17 @@ export class RadarDisplay {
       ctx.moveTo(ox, oy);
       ctx.arc(ox, oy, radius, mStart, mEnd);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(14, 54, 28, 0.52)';
+      ctx.fillStyle = isSttPpi
+        ? 'rgba(66, 46, 8, 0.36)'
+        : isTwsAutoPpi
+        ? 'rgba(8, 44, 52, 0.48)'
+        : 'rgba(14, 54, 28, 0.52)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(57, 255, 136, 0.88)';
+      ctx.strokeStyle = isSttPpi
+        ? 'rgba(251, 191, 36, 0.88)'
+        : isTwsAutoPpi
+        ? 'rgba(56, 242, 255, 0.88)'
+        : 'rgba(57, 255, 136, 0.88)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(ox, oy);
@@ -910,8 +949,19 @@ export class RadarDisplay {
       }
 
       if (isSelected) {
-        ctx.strokeStyle = tr.isMissile ? '#fde047' : '#55ff99';
-        ctx.lineWidth = 1.8;
+        if (isSttPpi) {
+          ctx.save();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(ox, oy);
+          ctx.lineTo(p.px, p.py);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.strokeStyle = isSttPpi ? '#fbbf24' : tr.isMissile ? '#fde047' : isTwsAutoPpi ? '#38f2ff' : '#55ff99';
+        ctx.lineWidth = isSttPpi ? 2.2 : 1.8;
         ctx.strokeRect(p.px - 7.5, p.py - 7.5, 15, 15);
       }
     }
@@ -937,11 +987,15 @@ export class RadarDisplay {
     if (isMech) {
       const azD = Math.round(scanAz * RAD2DEG);
       const elD = Math.round(scanEl * RAD2DEG);
+      const modeTag = isSttPpi ? 'STT LOCK' : isTwsAutoPpi ? 'TWS-A' : 'MAN';
+      const modeColor = isSttPpi ? '#fbbf24' : isTwsAutoPpi ? '#38f2ff' : '#7dffb3';
       this.drawPillText(
-        `MECH ${azD >= 0 ? '+' : ''}${azD}°/${elD >= 0 ? '+' : ''}${elD}°`,
+        isSttPpi
+          ? `${modeTag} [C]`
+          : `${modeTag} ${azD >= 0 ? '+' : ''}${azD}°/${elD >= 0 ? '+' : ''}${elD}° [C]`,
         ox,
         15,
-        '#7dffb3',
+        modeColor,
         'center'
       );
       this.drawPillText(`${Math.round(rCfg.halfAzDeg * 2)}°×${Math.round(rCfg.halfElDeg * 2)}°`, w - 10, 15, '#39ff88', 'right');

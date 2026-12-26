@@ -15,6 +15,7 @@ import { airDensity } from './atmosphere';
 import { computeBvrDlz } from './bvrMath';
 import { cancelRTB, engageRTB } from './flightPhysics';
 import { canIrs1mSeekerLockTarget } from './missilePhysics';
+import { slewMechanicalRadarToward } from './radar';
 
 /** All AI missile launches require the target within a 27° × 27° (±13.5° Az & El) nose cone. */
 export const AI_LAUNCH_HALF_CONE_RAD = (13.5 * Math.PI) / 180;
@@ -117,6 +118,29 @@ export function updateAI(
       });
     } else {
       stepSingleAI(ac, aircraft, missiles, airfields[ac.team], stepDt, fireMissile);
+    }
+
+    // Basic fallback auto-follow/search for non-GEMINI_NEON_F2 built-in AIs flying mechanical-radar jets
+    const isBuiltinFallbackStrat =
+      ac.strategy !== 'GEMINI_NEON_F2' &&
+      (!moddedStrategy ||
+        ac.strategy === 'MAX' ||
+        ac.strategy === 'GEMINI_NEON' ||
+        ac.strategy === 'DS41F1214' ||
+        ac.strategy === 'DS41F1214_V3');
+    if (
+      isBuiltinFallbackStrat &&
+      getAircraftConfigById(ac.aircraftType).radar.type === 'MECHANICAL'
+    ) {
+      if (ac.tracks.length > 0 && ac.selectedTargetId >= 0) {
+        if (ac.radarMode !== 'STT') {
+          ac.radarMode = 'TWS_AUTO';
+        }
+      } else {
+        ac.radarMode = 'MANUAL';
+        const sweepAz = Math.sin(tickIndex * 0.06 + ac.id * 1.3) * 0.52;
+        slewMechanicalRadarToward(ac, sweepAz, -ac.pitch, stepDt);
+      }
     }
   }
 }

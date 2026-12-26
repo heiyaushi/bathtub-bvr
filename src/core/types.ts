@@ -37,6 +37,7 @@ export type AIStrategy = BuiltinAIStrategy | (string & {});
 
 export type PlayerLoadout = '10xARM1D' | '8xARM1D_2xIRS1M';
 export type ActiveWeapon = 'ARM1D' | 'IRS1M';
+export type MechanicalRadarMode = 'MANUAL' | 'TWS_AUTO' | 'STT';
 export type CountermeasureKind = 'CHAFF' | 'FLARE';
 
 export type CustomTeamSize = number; // Valid range: integer 1..32
@@ -99,6 +100,7 @@ export interface RWRContact {
   dist: number;
   signalStrength: number; // 0..1
   isRadarLock?: boolean;  // True when enemy airborne radar is actively locking this aircraft
+  isSttLock?: boolean;    // True when enemy mechanical radar has a dedicated STT hard lock on this aircraft
 }
 
 export interface Aircraft {
@@ -171,6 +173,7 @@ export interface Aircraft {
   radarScanAzRad: number;         // Mechanical radar azimuth scan center relative to nose (0 for AESA)
   radarScanElRad: number;         // Mechanical radar elevation scan center relative to nose (0 for AESA)
   radarUpdateTimer: number;       // Accumulator for mechanical radar discrete update interval (0.75s)
+  radarMode?: MechanicalRadarMode; // Mechanical radar mode: MANUAL (arrows), TWS_AUTO (follow lock), STT (single-target track)
   rwrContacts: RWRContact[];
   hasMissileWarning: boolean;
   hasSamWarning: boolean;
