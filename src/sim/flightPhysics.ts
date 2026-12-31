@@ -201,11 +201,13 @@ export function stepAircraftFlight(
   const weight = mass * GRAVITY;
 
   // Soft map boundary push-back so nobody flies to infinity
+  // Note: heading=0 points along -Z (forwardFromAngles: x=sin(h), z=-cos(h)),
+  // so heading toward origin (-pos.x, -pos.z) is atan2(-pos.x, +pos.z).
   if (
     Math.abs(ac.pos.x) > mapCfg.mapHalfSize - 4000 ||
     Math.abs(ac.pos.z) > mapCfg.mapHalfSize - 4000
   ) {
-    const toCenter = Math.atan2(-ac.pos.x, -ac.pos.z);
+    const toCenter = Math.atan2(-ac.pos.x, ac.pos.z);
     ac.targetHeading = lerpAngle(ac.targetHeading, toCenter, clamp(dt * 1.5, 0, 1));
   }
 
