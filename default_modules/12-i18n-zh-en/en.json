@@ -169,6 +169,7 @@
     "optionsTitle": "OPTIONS · SETTINGS",
     "optPlayerId": "Player ID (Callsign)",
     "optPlayerIdPlaceholder": "Default: YOU",
+    "optSpectatorSpeed": "Game Speed",
     "optRadarMissiles": "Radar scan & lock enemy missiles (Hotkey N)",
     "optHoldSteer": "Hold to steer heading/pitch (release stops turning)",
     "optInvertPitch": "Invert pitch control (W nose down / S pull up)",

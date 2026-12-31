@@ -487,4 +487,72 @@ describe('InputManager Escape / Pause / PointerLock state machine', () => {
 
     input.dispose();
   });
+
+  it('does not auto-pause when pointer lock is lost due to window blur (switching apps)', () => {
+    const onPointerLockLost = vi.fn();
+    const input = new InputManager(
+      mockCanvas as unknown as HTMLCanvasElement,
+      makeCallbacks({ onPointerLockLost })
+    );
+
+    input.setEnabled(true);
+    input.requestPointerLock();
+    mockDocument.pointerLockElement = mockCanvas;
+    mockDocument.dispatch('pointerlockchange');
+
+    // User Alt+Tabs away: window blurs, then browser drops pointer lock
+    mockWindow.dispatch('blur');
+    mockDocument.pointerLockElement = null;
+    mockDocument.dispatch('pointerlockchange');
+    expect(onPointerLockLost).not.toHaveBeenCalled();
+
+    // Returning to window and clicking reclaims pointer lock
+    mockCanvas.requestPointerLock.mockClear();
+    mockWindow.dispatch('focus');
+    mockWindow.dispatch('mousedown', { target: mockCanvas });
+    expect(mockCanvas.requestPointerLock).toHaveBeenCalledTimes(1);
+
+    input.dispose();
+  });
+
+  it('does not auto-pause when pointer lock is lost while document is hidden or unfocused (switching tabs)', () => {
+    const onPointerLockLost = vi.fn();
+    (mockDocument as any).hidden = false;
+    (mockDocument as any).hasFocus = () => true;
+
+    const input = new InputManager(
+      mockCanvas as unknown as HTMLCanvasElement,
+      makeCallbacks({ onPointerLockLost })
+    );
+
+    input.setEnabled(true);
+    input.requestPointerLock();
+    mockDocument.pointerLockElement = mockCanvas;
+    mockDocument.dispatch('pointerlockchange');
+
+    // Tab becomes hidden before pointerlockchange
+    (mockDocument as any).hidden = true;
+    mockDocument.pointerLockElement = null;
+    mockDocument.dispatch('pointerlockchange');
+    expect(onPointerLockLost).not.toHaveBeenCalled();
+
+    // Re-lock and test hasFocus() === false (e.g. clicking another app window without prior blur event)
+    (mockDocument as any).hidden = false;
+    mockDocument.pointerLockElement = mockCanvas;
+    mockDocument.dispatch('pointerlockchange');
+    (mockDocument as any).hasFocus = () => false;
+    mockDocument.pointerLockElement = null;
+    mockDocument.dispatch('pointerlockchange');
+    expect(onPointerLockLost).not.toHaveBeenCalled();
+
+    // While focused and visible, Escape-driven pointer lock exit still pauses
+    (mockDocument as any).hasFocus = () => true;
+    mockDocument.pointerLockElement = mockCanvas;
+    mockDocument.dispatch('pointerlockchange');
+    mockDocument.pointerLockElement = null;
+    mockDocument.dispatch('pointerlockchange');
+    expect(onPointerLockLost).toHaveBeenCalledTimes(1);
+
+    input.dispose();
+  });
 });

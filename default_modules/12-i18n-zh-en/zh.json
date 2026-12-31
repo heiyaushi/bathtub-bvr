@@ -169,6 +169,7 @@
     "optionsTitle": "OPTIONS · 选项设置",
     "optPlayerId": "玩家 ID (呼号)",
     "optPlayerIdPlaceholder": "默认 YOU",
+    "optSpectatorSpeed": "游戏速度倍率",
     "optRadarMissiles": "雷达扫描并锁定敌方导弹 (快捷键 N)",
     "optHoldSteer": "按住改变航向/俯仰 (松开立即停止机动)",
     "optInvertPitch": "反转俯仰控制 (W低头 / S拉起)",

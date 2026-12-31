@@ -102,7 +102,10 @@ class MissileRushApp {
   private lastRenderTime = performance.now();
   private smoothFps = 60;
   private endScreenShown = false;
+  private needsIdleRender = true;
   private victoryDelayRemaining = 0;
+  private spectatorGameSpeed = 1;
+  private lastHoveredButton: Element | null = null;
   private victoryDelayActive = false;
   private readonly VICTORY_BANNER_DURATION = 5.0;
   private playerIrTargetId = -1;
@@ -223,6 +226,9 @@ class MissileRushApp {
         this.syncAircraftAndLoadoutButtons();
         this.customUi.refreshPlayerSlot();
         this.pauseUi.refreshLanguage();
+      },
+      onSpectatorSpeedChanged: (speed) => {
+        this.spectatorGameSpeed = speed;
       },
     });
 
@@ -524,7 +530,10 @@ class MissileRushApp {
     window.addEventListener('resize', () => {
       this.sceneMgr.resize();
       this.hud.resize();
+      this.needsIdleRender = true;
     });
+
+    this.bindButtonAudio();
 
     // Synchronize active NPC callsigns from loaded modules (Mod 13 + optional Ext1)
     syncCallsignPoolFromMods();
@@ -536,6 +545,52 @@ class MissileRushApp {
     (window as unknown as { __MISSILE_RUSH__: MissileRushApp }).__MISSILE_RUSH__ = this;
 
     this.loop(performance.now());
+  }
+
+  private findEnabledButton(target: EventTarget | null): Element | null {
+    if (!(target instanceof Element)) return null;
+    const btn = target.closest('button, [role="button"]');
+    if (!btn) return null;
+    if (btn instanceof HTMLButtonElement && btn.disabled) return null;
+    if (btn.getAttribute('aria-disabled') === 'true') return null;
+    return btn;
+  }
+
+  private bindButtonAudio(): void {
+    document.addEventListener(
+      'pointerover',
+      (e: PointerEvent) => {
+        const btn = this.findEnabledButton(e.target);
+        if (!btn) return;
+        if (btn === this.lastHoveredButton) return;
+        this.lastHoveredButton = btn;
+        this.audio.playButtonHover();
+      },
+      true
+    );
+
+    document.addEventListener(
+      'pointerout',
+      (e: PointerEvent) => {
+        if (!this.lastHoveredButton) return;
+        const related = e.relatedTarget instanceof Element ? e.relatedTarget : null;
+        if (!related || !this.lastHoveredButton.contains(related)) {
+          this.lastHoveredButton = null;
+        }
+      },
+      true
+    );
+
+    document.addEventListener(
+      'pointerdown',
+      (e: PointerEvent) => {
+        if (e.button !== 0) return;
+        const btn = this.findEnabledButton(e.target);
+        if (!btn) return;
+        this.audio.playButtonClick();
+      },
+      true
+    );
   }
 
   private handleModsChanged(): void {
@@ -571,6 +626,7 @@ class MissileRushApp {
     if (!this.started) {
       this.world.resetMatch();
       this.aircraftMeshes.rebuild(this.world.aircraft);
+      this.needsIdleRender = true;
     }
   }
 
@@ -627,7 +683,7 @@ class MissileRushApp {
       }
     }
     const isReplaying = Boolean(this.replayUi?.isReplaying());
-    this.pauseUi.setVisible(paused, !this.started, isReplaying);
+    this.pauseUi.setVisible(paused, !this.started, isReplaying, this.world.spectatorMode);
     this.input.setEnabled(this.started && !paused && !this.silentPaused);
     this.input.setCameraLookOnly(false);
     if (paused) {
@@ -678,6 +734,8 @@ class MissileRushApp {
     this.statusUi.setControlHintExpanded(false);
     this.mapUi.setVisible(false);
     this.scoreboardUi.setVisible(false, null, this.world.aircraft, 0);
+    this.spectatorGameSpeed = 1;
+    this.pauseUi.setSpectatorSpeed(1);
     this.paused = false;
     this.silentPaused = false;
     this.pauseUi.setVisible(false);
@@ -714,6 +772,8 @@ class MissileRushApp {
     this.statusUi.setControlHintExpanded(false);
     this.mapUi.setVisible(false);
     this.scoreboardUi.setVisible(false, null, this.world.aircraft, 0);
+    this.spectatorGameSpeed = 1;
+    this.pauseUi.setSpectatorSpeed(1);
     this.paused = false;
     this.silentPaused = false;
     this.input.setPointerLockAllowed(true);
@@ -755,6 +815,8 @@ class MissileRushApp {
     this.started = false;
     this.paused = false;
     this.silentPaused = false;
+    this.spectatorGameSpeed = 1;
+    this.pauseUi.setSpectatorSpeed(1);
     this.input.setPointerLockAllowed(true);
     this.input.setCameraLookOnly(false);
     this.setUiHidden(false);
@@ -770,6 +832,7 @@ class MissileRushApp {
     this.input.releasePointerLock();
     this.input.setEnabled(false);
     this.audio.silenceLoops();
+    this.needsIdleRender = true;
     syncCallsignPoolFromMods();
     if (wasReplaying) {
       this.world.resetMatch();
@@ -1103,7 +1166,8 @@ class MissileRushApp {
     }
 
     const isReplaying = Boolean(this.replayUi?.isReplaying());
-    const activePlay = this.started && !this.paused && !this.silentPaused;
+    const isIdleScreen = !this.started || this.endScreenShown;
+    const activePlay = this.started && !this.paused && !this.silentPaused && !this.endScreenShown;
     const simHz = this.world.settings.simHz === 60 ? 60 : 30;
     const simDt = 1 / simHz;
     const maxSimSteps = simHz === 60 ? 6 : 3;
@@ -1160,17 +1224,22 @@ class MissileRushApp {
     } else if (activePlay) {
       this.applyPlayerInput(rawDt);
 
+      const speedMul =
+        !isReplaying && this.world.spectatorMode ? this.spectatorGameSpeed : 1;
+      const effDt = rawDt * speedMul;
+      const maxSimStepsEff = Math.ceil(maxSimSteps * Math.max(1, speedMul));
+
       // Fixed physics accumulator (60 Hz or 30 Hz per user setting; capped to prevent spiral of death)
-      this.accumulator += rawDt;
+      this.accumulator += effDt;
       let steps = 0;
-      while (this.accumulator >= simDt && steps < maxSimSteps) {
+      while (this.accumulator >= simDt && steps < maxSimStepsEff) {
         this.world.step(simDt);
         this.replayUi?.onSimTick(this.world);
         this.accumulator -= simDt;
         steps++;
       }
 
-      this.trails.update(this.world.aircraft, this.world.missiles, rawDt);
+      this.trails.update(this.world.aircraft, this.world.missiles, effDt);
 
       // Update RWR, twin-engine/afterburner, and nearby missile flyby audio for current subject
       const subj = this.world.getCameraSubject();
@@ -1195,6 +1264,7 @@ class MissileRushApp {
         } else {
           this.victoryDelayActive = false;
           this.endScreenShown = true;
+          this.needsIdleRender = false;
           // Stop recording only once the battle summary (scoreboard) is shown
           if (this.replayUi?.isRecording()) {
             const aliveNow = this.world.getAliveCounts();
@@ -1209,6 +1279,7 @@ class MissileRushApp {
           this.statusUi.hideVictoryBanner();
           this.input.releasePointerLock();
           this.input.setEnabled(false);
+          this.audio.silenceLoops();
           this.scoreboardUi.setVisible(
             true,
             winTeam,
@@ -1220,6 +1291,15 @@ class MissileRushApp {
           );
         }
       }
+    }
+
+    // On the main menu or once the post-match scoreboard is shown, stop background animation and rendering
+    // after drawing a single static frame (and re-render only if resized or rebuilt).
+    if (isIdleScreen) {
+      if (!this.needsIdleRender) {
+        return;
+      }
+      this.needsIdleRender = false;
     }
 
     // Frame interpolation factor between simulation ticks (replay poses are already exact for currentTimeSec)

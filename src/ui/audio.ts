@@ -20,6 +20,7 @@ export class TacticalAudio {
   private lastDistantLaunchTime = 0;
   private lastExplosionTime = 0;
   private lastFlybyTime = 0;
+  private lastHoverSoundTime = 0;
   private flybyCooldowns = new Map<number, number>();
 
   // Continuous jet engine nodes (created lazily on unlock)
@@ -576,6 +577,60 @@ export class TacticalAudio {
     fifthGain.connect(this.masterGain);
     fifthOsc.start(now + 0.01);
     fifthOsc.stop(now + 0.45);
+  }
+
+  /**
+   * Subtle high-tech tick when hovering over UI buttons.
+   * Only plays if the AudioContext is already unlocked/running (no autoplay warnings).
+   */
+  public playButtonHover(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.masterGain || this.volume <= 0.01) {
+      return;
+    }
+    const now = this.ctx.currentTime;
+    if (now - this.lastHoverSoundTime < 0.035) return;
+    this.lastHoverSoundTime = now;
+
+    const osc = this.ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(980, now);
+    osc.frequency.exponentialRampToValueAtTime(1260, now + 0.028);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.055, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.034);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.038);
+  }
+
+  /**
+   * Crisp tactile click when pressing UI buttons.
+   */
+  public playButtonClick(): void {
+    this.unlock();
+    if (!this.ctx || !this.masterGain || this.volume <= 0.01) return;
+    const now = this.ctx.currentTime;
+
+    const osc = this.ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(540, now);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.052);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.13, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.065);
+
+    this.playNoiseBurst(this.noiseBuffer, 0.018, 'bandpass', 2600, 1400, 1.8, 0.055);
   }
 
   private playNoiseBurst(

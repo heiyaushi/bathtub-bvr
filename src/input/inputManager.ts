@@ -63,6 +63,7 @@ export class InputManager {
   private enabled = false;
   private cameraLookOnly = false;
   private pointerLockAllowed = true;
+  private windowFocused = true;
 
   private canvas: HTMLCanvasElement;
   private cb: InputCallbacks;
@@ -74,6 +75,7 @@ export class InputManager {
     window.addEventListener('keydown', this.onKeyDown, true);
     window.addEventListener('keyup', this.onKeyUp, true);
     window.addEventListener('blur', this.onBlur);
+    window.addEventListener('focus', this.onFocus);
 
     document.addEventListener('pointerlockchange', this.onPointerLockChange);
     document.addEventListener('pointerlockerror', this.onPointerLockError);
@@ -92,6 +94,7 @@ export class InputManager {
     window.removeEventListener('keydown', this.onKeyDown, true);
     window.removeEventListener('keyup', this.onKeyUp, true);
     window.removeEventListener('blur', this.onBlur);
+    window.removeEventListener('focus', this.onFocus);
     document.removeEventListener('pointerlockchange', this.onPointerLockChange);
     document.removeEventListener('pointerlockerror', this.onPointerLockError);
     window.removeEventListener('pointerdown', this.onWindowPointerAct);
@@ -274,6 +277,15 @@ export class InputManager {
       }
 
       this.lastUserUnlockAt = now;
+      // Do not auto-pause when pointer lock is lost because the user switched tabs or apps
+      // (page hidden or window unfocused); keep wantPointerLock armed so the next gesture reclaims it.
+      if (
+        document.hidden ||
+        !this.windowFocused ||
+        (typeof document.hasFocus === 'function' && !document.hasFocus())
+      ) {
+        return;
+      }
       // Browser intercepts Escape to exit pointer lock (sometimes without firing keydown,
       // and sometimes firing both pointerlockchange and keydown('Escape')).
       // Auto-pause here and record timestamp so a duplicate keydown('Escape') won't immediately unpause.
@@ -488,7 +500,12 @@ export class InputManager {
     this.keys.delete(e.code);
   };
 
+  private onFocus = (): void => {
+    this.windowFocused = true;
+  };
+
   private onBlur = (): void => {
+    this.windowFocused = false;
     this.keys.clear();
     this.tabHeld = false;
     this.jHoldTime = 0;

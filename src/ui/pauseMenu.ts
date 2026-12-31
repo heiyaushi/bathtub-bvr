@@ -14,6 +14,7 @@ export interface PauseMenuCallbacks {
   onOpenAiOrder: () => void;
   onSettingsChanged: (settings: GameSettings) => void;
   onSettingsImported?: (settings: GameSettings) => void;
+  onSpectatorSpeedChanged?: (speed: number) => void;
 }
 
 export class PauseMenuUI {
@@ -21,6 +22,8 @@ export class PauseMenuUI {
   private titleEl = document.querySelector('#pause-overlay h2')!;
   private playerIdRow = document.getElementById('opt-player-id-row')!;
   private playerIdInput = document.getElementById('opt-player-id') as HTMLInputElement;
+  private spectatorSpeedRow = document.getElementById('opt-spectator-speed-row')!;
+  private spectatorSpeedSelect = document.getElementById('opt-spectator-speed') as HTMLSelectElement;
   private radarMissilesInput = document.getElementById('opt-radar-missiles') as HTMLInputElement;
   private holdSteerInput = document.getElementById('opt-hold-steer') as HTMLInputElement;
   private invertPitchInput = document.getElementById('opt-invert-pitch') as HTMLInputElement;
@@ -83,6 +86,12 @@ export class PauseMenuUI {
       this.settings.playerCallsign = sanitizePlayerCallsign(this.playerIdInput.value);
       this.playerIdInput.value = this.settings.playerCallsign;
       this.cb.onSettingsChanged(this.settings);
+    });
+    this.spectatorSpeedSelect.addEventListener('change', () => {
+      const speed = Number(this.spectatorSpeedSelect.value);
+      if (Number.isFinite(speed) && speed > 0) {
+        this.cb.onSpectatorSpeedChanged?.(speed);
+      }
     });
     this.radarMissilesInput.addEventListener('change', sync);
     this.holdSteerInput.addEventListener('change', sync);
@@ -187,12 +196,25 @@ export class PauseMenuUI {
     this.setStatus(t('pause.okExported', { filename }), 'ok');
   }
 
-  public setVisible(visible: boolean, fromMainMenu = false, isReplayMode = false): void {
+  public setSpectatorSpeed(speed: number): void {
+    this.spectatorSpeedSelect.value = String(speed);
+  }
+
+  public setVisible(
+    visible: boolean,
+    fromMainMenu = false,
+    isReplayMode = false,
+    isSpectatorMode = false
+  ): void {
     if (visible) {
       this.fromMainMenu = fromMainMenu;
       this.isReplayMode = isReplayMode;
       this.syncInputsFromSettings();
       this.playerIdRow.classList.toggle('hidden', !fromMainMenu);
+      this.spectatorSpeedRow.classList.toggle(
+        'hidden',
+        fromMainMenu || isReplayMode || !isSpectatorMode
+      );
       this.settingsIoWrap.classList.toggle('hidden', !fromMainMenu);
       this.clearStatus();
       this.refreshLanguage();

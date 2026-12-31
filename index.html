@@ -247,6 +247,18 @@
               <span data-i18n="pause.optPlayerId">玩家 ID (呼号)</span>
               <input type="text" id="opt-player-id" class="setting-text-input" maxlength="16" placeholder="YOU" />
             </label>
+            <label class="setting-row hidden" id="opt-spectator-speed-row">
+              <span data-i18n="pause.optSpectatorSpeed">游戏速度倍率</span>
+              <select id="opt-spectator-speed">
+                <option value="0.25">0.25×</option>
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+                <option value="4">4×</option>
+                <option value="8">8×</option>
+              </select>
+            </label>
             <label class="setting-row">
               <span data-i18n="pause.optRadarMissiles">雷达扫描并锁定敌方导弹 (快捷键 N)</span>
               <input type="checkbox" id="opt-radar-missiles" />
